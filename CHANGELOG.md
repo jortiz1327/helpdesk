@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.6.13] — 2026-11-25
+
+### Arreglos
+
+- Configuración › Asistente IA: las tarjetas, los campos de texto y los botones se veían sin espaciado (clases de estilo que no existían). Ahora tienen márgenes, campos con el diseño de la web y botones separados del texto. Solo estilos; sin migraciones.
+
 ## [1.6.12] — 2026-11-25
 
 ### Mejoras

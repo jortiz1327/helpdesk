@@ -4312,7 +4312,7 @@ input[type="time"].cmp-var::-webkit-calendar-picker-indicator:hover { opacity: 1
 
 /* ---- Ajustes › Asistente IA ---- */
 .ai-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: 12px; margin: 0; }
-.ai-stats dt { font-size: 12px; color: var(--muted); }
+.ai-stats dt { font-size: 12px; color: var(--ink-2); }
 .ai-stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ai-corr { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ai-corr li { display: grid; gap: 2px; font-size: 13px; }
@@ -4575,7 +4575,7 @@ input[type="time"].cmp-var::-webkit-calendar-picker-indicator:hover { opacity: 1
 .ai-hist li[data-t="up"] { border-left-color: var(--ok, #2e9e6a); }
 .ai-hist li[data-t="down"] { border-left-color: var(--danger, #d4483b); }
 .ai-hist li[data-t="review"] { border-left-color: var(--warn, #d9a21b); }
-.ai-hist summary { cursor: pointer; color: var(--muted, #667); }
+.ai-hist summary { cursor: pointer; color: var(--ink-2); }
 .ai-hist dl { margin: 6px 0 0; display: grid; gap: 6px; }
 .ai-hist dt { font-weight: 700; font-size: 12px; }
 .ai-hist dd { margin: 0; white-space: pre-wrap; max-width: 80ch; }
@@ -4747,3 +4747,22 @@ input[type="time"].cmp-var::-webkit-calendar-picker-indicator:hover { opacity: 1
 }
 @media (prefers-reduced-motion: reduce) { .pr-validar, .pr-typing i { animation: none; } }
 @media (pointer: coarse) { .pr-acts .btn, .pr-tabs button { min-height: 44px; } }
+
+/* ===== Ajustes › Asistente IA: tarjetas (.em-card / .em-desc) y campos (.input) =====
+   Estas clases se usaban sin estar definidas: sin espacio entre el texto y el botón, textarea diminuto. */
+.em-card { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; margin-bottom: 0; }
+.em-card > h3 { margin: 0 !important; font-size: 15.5px !important; font-weight: 700; }
+.em-card > .btn, .em-card > form > .btn, .em-card > .ai-hist-filtros + .btn { align-self: flex-start; }
+.em-card > .btn { margin-top: 4px; }
+.em-card > p, .em-card > .muted { margin: 0 !important; }
+.em-card form { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.em-card form .btn { margin: 0 !important; }
+.em-desc { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; max-width: 78ch; }
+.em-card .ai-apis { margin-top: 4px; }
+.em-card .ai-hist-filtros { margin: 0; }
+.input { display: block; box-sizing: border-box; width: 100%; padding: 11px 13px; border: 1.5px solid var(--line-2); border-radius: 10px; font: inherit; font-size: 13.5px; line-height: 1.5; background: var(--panel-2); color: var(--ink); transition: 0.15s; }
+.input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.input::placeholder { color: var(--ink-3); }
+textarea.input { min-height: 112px; resize: vertical; max-width: 720px; }
+label:has(> .input) { display: grid; gap: 7px; font-size: 12.5px; font-weight: 600; max-width: 320px; }
+.ai-hist-filtros .input { width: 170px; }

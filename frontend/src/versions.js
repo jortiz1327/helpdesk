@@ -2,8 +2,17 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.6.12";
+export const APP_VERSION = "1.6.13";
 export const VERSIONS = [
+    {
+        version: "1.6.13",
+        date: "25 nov 2026",
+        resumen: "Configuración › Asistente IA se ve ordenada: tarjetas, campos y botones con su espaciado.",
+        mejoras: [],
+        arreglos: [
+            "Asistente IA: las tarjetas, el campo de «Hoteles o aplicaciones que no gestionamos» y los botones se veían pegados y sin formato; ahora siguen el diseño de la web.",
+        ],
+    },
     {
         version: "1.6.12",
         date: "25 nov 2026",
