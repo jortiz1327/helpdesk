@@ -222,7 +222,7 @@ class AiValidacionTest extends TestCase
 
     public function test_la_tienda_se_reconoce_aunque_lo_dijera_en_un_mensaje_anterior(): void
     {
-        $d = \App\Services\Ai\AiSuggestionService::decidir('que hay que hacer', [['role' => 'user', 'content' => 'Soy de la Carnicería Pepe'], ['role' => 'user', 'content' => 'que hay que hacer']], null, false);
+        $d = \App\Services\Ai\AiSuggestionService::decidir('que hay que hacer', [['role' => 'user', 'text' => 'Soy de la Carnicería Pepe'], ['role' => 'user', 'text' => 'que hay que hacer']], null, false);
         $this->assertSame('derivar', $d['decision']);
     }
 }

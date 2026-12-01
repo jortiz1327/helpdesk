@@ -721,7 +721,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         // les pide «hotel» ni se les explica nada. Solo si aún no hay un correo verificado (si ya es un usuario de la app, manda lo demás).
         // Vocabulario y nombres sacados de los clientes reales que no son hoteles (carnicerías, pescaderías, supermercados, garden, bricolaje, vinos, mascotas, pádel…).
         // Se mira TODO lo que ha escrito el cliente, no solo el último mensaje: quien dijo que es una carnicería lo sigue siendo.
-        $dicho = $t . ' ' . implode(' ', array_map(fn ($m) => ($m['role'] ?? '') === 'user' && is_string($m['content'] ?? null) ? $m['content'] : '', $conversacion));
+        $dicho = $t . ' ' . implode(' ', array_map(fn ($m) => ($m['role'] ?? '') === 'user' && is_string($m['text'] ?? null) ? $m['text'] : '', $conversacion));
         $dicho = mb_strtolower((string) preg_replace('/\p{Mn}/u', '', \Normalizer::normalize($dicho, \Normalizer::FORM_D) ?: $dicho));
         $comercio = preg_match('/\b(tiendas?|supermercados?|balanzas?|basculas?|caja registradora|tpv|carnicerias?|charcuterias?|fruterias?|pescaderias?|panaderias?|pastelerias?|polleria|ultramarinos|autoservicio|ferreteria|bricolaje|garden|jardineria|bodega|licoreria|peluqueria|optica|libreria|mascotas|cash ?& ?carry|mercadillo)\b'
             . '|\b(alondra|bernal|calvet|areapadel|carviresa|calviresa|cashsur|dispival|goshop|la ?joyosa|lomillos|nova ?garden|penalver|recambios gil|sancrispin|soyoptima|superplus|openplus|ubemar|dialprix|euronics|brico moreno|mischuches|futbol ?factory|vilato|lovepets|divelsa|dps ?market)\b/', $dicho);
