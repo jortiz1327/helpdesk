@@ -39,6 +39,7 @@ class AiSuggestionsController extends Controller
             'regenerate' => $this->post($request) ?? $this->suggest($request, true),
             'rate'       => $this->post($request) ?? $this->rate($request),
             'used'       => $this->post($request) ?? $this->used($request),
+            'ticket_off' => $this->post($request) ?? $this->ticketOff($request),
             'admin'      => $this->admin($request),
             'admin_save' => $this->post($request) ?? $this->adminSave($request),
             'admin_budget' => $this->post($request) ?? $this->adminBudget($request),
@@ -252,6 +253,18 @@ class AiSuggestionsController extends Controller
             return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
         }
         return response()->json(['ok' => true, 'suggestion' => $this->salida($r)]);
+    }
+
+    /** «No usar IA en este ticket» (o volver a usarla). Lo decide quien puede ver el ticket. */
+    private function ticketOff(Request $request)
+    {
+        $ticket = (int) $request->input('ticket');
+        if (! TicketVisibility::puedeVer($request->user(), $ticket)) {
+            return response()->json(['ok' => false, 'error' => 'Ticket no encontrado'], 404);
+        }
+        $off = filter_var($request->input('off'), FILTER_VALIDATE_BOOLEAN);
+        DB::table('tickets')->where('id', $ticket)->update(['ai_off' => $off]);
+        return response()->json(['ok' => true, 'off' => $off]);
     }
 
     private function used(Request $request)

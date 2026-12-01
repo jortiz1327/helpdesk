@@ -2,8 +2,21 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.7.1";
+export const APP_VERSION = "1.7.2";
 export const VERSIONS = [
+    {
+        version: "1.7.2",
+        date: "1 dic 2026",
+        resumen: "Puedes apagar la IA en un ticket, y lo que marcas como mal manda en las siguientes respuestas.",
+        mejoras: [
+            "«No usar IA en este ticket»: casilla encima del editor. Deja de consultarse en ese ticket y se puede volver a activar.",
+            "Tras marcar «Mal» aparece «Generar otra sin ese fallo».",
+        ],
+        arreglos: [
+            "Lo que corregías en un ticket no cambiaba la respuesta cuando había una regla fija por encima (por ejemplo, volver a pedir hotel y correo).",
+            "Una tienda o comercio se sigue reconociendo aunque lo dijera en un mensaje anterior.",
+        ],
+    },
     {
         version: "1.7.1",
         date: "1 dic 2026",

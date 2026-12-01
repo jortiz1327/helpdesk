@@ -12,7 +12,7 @@ const esCorreo = (d) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.trim())
  * En los tickets de correo lleva además los DESTINATARIOS: quien venía en copia en
  * el hilo sigue en la conversación, así que se propone solo y el agente decide.
  */
-export default function Composer({ onSend, disabled = false, disabledHint, to, ccSugerido = [], ticketId = null, cannedVars = null, mentionUsers = null, canSchedule = false, wa = null, aiTurn = null, onAiChange = null }) {
+export default function Composer({ onSend, disabled = false, disabledHint, to, ccSugerido = [], ticketId = null, cannedVars = null, mentionUsers = null, canSchedule = false, wa = null, aiTurn = null, onAiChange = null, aiOff = false }) {
   const ed = useRef(null)
   const [empty, setEmpty] = useState(true)
   const [sending, setSending] = useState(false)   // envío en curso: bloquea el botón y evita doble envío
@@ -48,7 +48,20 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
     ponerSugerencia(s.body, false)   // llega sola: no le quita el foco a nadie
   }
   const bloqueadoRef = useRef(false)
-  useEffect(() => { if (aiOn && aiTurn && !bloqueadoRef.current) setAiOpen(true) }, [aiOn, aiTurn])
+  const [sinIa, setSinIa] = useState(aiOff)   // «No usar IA en este ticket»
+  useEffect(() => { setSinIa(aiOff) }, [aiOff])
+  useEffect(() => { if (aiOn && aiTurn && !sinIa && !bloqueadoRef.current) setAiOpen(true) }, [aiOn, aiTurn, sinIa])
+  const apagarIa = async (off) => {
+    setSinIa(off)
+    if (off) {
+      setAiOpen(false)
+      // Si lo del editor es el borrador de la IA sin tocar, se quita: ya no se quiere.
+      if (pegado.current && ed.current?.getHtml() === pegado.current) { ed.current.reset(); setEmpty(true); setBorradorIa(false); pegado.current = ''; if (draftKey) localStorage.removeItem(draftKey) }
+    }
+    const r = await api.aiTicketOff(ticketId, off)
+    if (!r?.ok) { setSinIa(!off); window.alert(r?.error || 'No se pudo guardar'); return }
+    onAiChange?.()
+  }
   /* Un clic desde el panel: pasa la sugerencia al editor de respuesta (no la envía). Si ya hay texto, pide confirmación antes de pisarlo. */
   const insertarSugerencia = (texto) => {
     if (ed.current && !ed.current.isEmpty() && !window.confirm('Ya hay texto escrito en la respuesta. ¿Sustituirlo por la sugerencia?')) return false
@@ -176,13 +189,18 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
         <button type="button" className={`cmp-mode-btn note ${note ? 'on' : ''}`} onClick={() => setMode('note')}>
           <Icon.note /> Nota interna
         </button>
-        {aiOn && (
+        {aiOn && !sinIa && (
           <button type="button" className={`cmp-mode-btn ai ${aiOpen ? 'on' : ''}`} onClick={() => setAiOpen((v) => !v)} aria-expanded={aiOpen}>
             <Icon.bolt /> Sugerencia de IA
           </button>
         )}
+        {aiOn && ticketId && (
+          <label className="cmp-ia-off" title="La IA deja de consultarse en este ticket. Puedes volver a activarla cuando quieras.">
+            <input type="checkbox" checked={sinIa} onChange={(e) => apagarIa(e.target.checked)} /> No usar IA en este ticket
+          </label>
+        )}
       </div>
-      {aiOpen && ticketId && <AiSuggestion key={aiTurn || 'manual'} auto={!!aiTurn} ticketId={ticketId} onClose={() => setAiOpen(false)}
+      {aiOpen && !sinIa && ticketId && <AiSuggestion key={aiTurn || 'manual'} auto={!!aiTurn} ticketId={ticketId} onClose={() => setAiOpen(false)}
         onInsert={insertarSugerencia} onReady={alLlegar} onRated={onAiChange} />}
       {/* Destinatarios: solo al responder (una nota interna no se envía a nadie). */}
       {!note && to && (

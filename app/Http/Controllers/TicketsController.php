@@ -1119,6 +1119,7 @@ class TicketsController extends Controller
             // WhatsApp: ventana de 24 h y conversaciones anteriores del cliente.
             'wa' => $t->channel === 'whatsapp' ? $this->waContexto($t, $me) : null,
             'ai_pending' => \App\Services\Ai\ValidacionIa::pendientes((int) $t->id),
+            'ai_off' => (bool) DB::table('tickets')->where('id', $t->id)->value('ai_off'),
         ]);
     }
 

@@ -323,6 +323,7 @@
       <div><h3><i>A</i>Puertas de entrada</h3><p class="res">Qué se comprueba antes de gastar nada.</p></div>
       <dl>
         <div><dt>Si la IA está desactivada</dt><dd>No aparece el botón «Sugerir» y no sale ningún dato hacia fuera. Un responsable la activa o la apaga en Ajustes › Asistente IA. Para poder activarla, el servidor tiene que estar conectado al servicio de IA (se configura aparte, nunca en pantalla).</dd></div>
+        <div><dt>Apagar y corregir</dt><dd>«No usar IA en este ticket» deja de consultarla en ese ticket. Lo marcado como Mal en un ticket manda sobre las reglas fijas en las siguientes respuestas; los temas de derivación obligatoria solo se desbloquean con una corrección escrita.</dd></div>
         <div><dt>Validación obligatoria</dt><dd>Cada respuesta preparada se marca como Bien, Mal o No aplicaba. Se puede hacer más tarde, pero sin ello una persona no puede resolver ni cerrar el ticket. Los cierres automáticos, las alertas de cron y las fusiones no se bloquean. Con la ventana de 24 h de WhatsApp cerrada no se genera nada.</dd></div>
         <div><dt>Sugerencia ya guardada</dt><dd>Si ya hay una para el último mensaje del cliente, se enseña sin gastar. «Regenerar» fuerza una nueva.</dd></div>
         <div><dt>Tope mensual de gasto</dt><dd>50 USD al mes (mes natural; se cambia en Ajustes › Asistente IA). Al 80 % y al 100 % el panel avisa. Al llegar al tope el botón dice «Contesta tú» y no se consulta a la IA hasta el día 1. Solo cuentan las sugerencias de los agentes: las pruebas internas no cortan a nadie.</dd></div>

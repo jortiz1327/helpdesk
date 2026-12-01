@@ -185,4 +185,44 @@ class AiValidacionTest extends TestCase
         $this->sugerir($tk);
         $this->assertSame([], ValidacionIa::pendientes($tk));
     }
+
+    public function test_con_la_ia_apagada_en_el_ticket_no_se_consulta(): void
+    {
+        $tk = $this->ticket();
+        $this->api()->postJson('/api/ai_suggestions.php?action=ticket_off', ['ticket' => $tk, 'off' => true])->assertOk();
+        $this->assertNull($this->sugerir($tk));
+        $this->assertSame(0, $this->fake->llamadas);
+        $this->assertTrue($this->api()->getJson("/api/tickets.php?action=detail&id=$tk")->assertOk()->json('ai_off'));
+
+        $this->api()->postJson('/api/ai_suggestions.php?action=ticket_off', ['ticket' => $tk, 'off' => false])->assertOk();
+        $this->assertNotNull($this->sugerir($tk));
+    }
+
+    public function test_lo_marcado_como_mal_en_el_ticket_anula_la_decision_fija_y_llega_a_la_ia(): void
+    {
+        $tk = $this->ticket();
+        $id = $this->sugerir($tk);   // sin correo verificable: el código fija «pedir hotel y correo»
+        $this->assertStringContainsString('DECISIÓN YA TOMADA', $this->fake->ultimoSistema);
+
+        $this->api()->postJson('/api/ai_suggestions.php?action=rate', ['id' => $id, 'rating' => 'down', 'correction' => 'Ya dijo su establecimiento, no se lo vuelvas a pedir'])->assertOk();
+        $this->api()->postJson('/api/ai_suggestions.php?action=regenerate', ['ticket' => $tk])->assertOk();
+        $this->assertStringNotContainsString('DECISIÓN YA TOMADA', $this->fake->ultimoSistema);
+        $this->assertStringContainsString('HA MARCADO COMO MAL', $this->fake->ultimoSistema);
+        $this->assertStringContainsString('no se lo vuelvas a pedir', $this->fake->ultimoSistema);
+    }
+
+    public function test_un_clic_no_desbloquea_las_derivaciones_obligatorias(): void
+    {
+        $solo = fn (string $motivo, string $texto = '') => [['body' => 'x', 'correccion' => $texto, 'motivo' => $motivo]];
+        $this->assertTrue(\App\Services\Ai\AiSuggestionService::anulaDecision('pedir_datos', $solo('dato')));
+        $this->assertFalse(\App\Services\Ai\AiSuggestionService::anulaDecision('pedir_datos', $solo('tono')));
+        $this->assertFalse(\App\Services\Ai\AiSuggestionService::anulaDecision('derivar', $solo('inventa')));
+        $this->assertTrue(\App\Services\Ai\AiSuggestionService::anulaDecision('derivar', $solo('responder', 'Esto se contesta así')));
+    }
+
+    public function test_la_tienda_se_reconoce_aunque_lo_dijera_en_un_mensaje_anterior(): void
+    {
+        $d = \App\Services\Ai\AiSuggestionService::decidir('que hay que hacer', [['role' => 'user', 'content' => 'Soy de la Carnicería Pepe'], ['role' => 'user', 'content' => 'que hay que hacer']], null, false);
+        $this->assertSame('derivar', $d['decision']);
+    }
 }

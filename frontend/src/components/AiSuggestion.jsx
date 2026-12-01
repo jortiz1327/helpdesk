@@ -12,7 +12,7 @@ import { useToast } from '../App.jsx'
  * sobre todo, valorarlo: «Útil», o «Corregir» con lo que debía decir. Esa
  * valoración se guarda y alimenta las siguientes sugerencias.
  * ---------------------------------------------------------------------- */
-const ROTULO = { filtro: 'Filtro', hotel: 'Hotel', correo: 'Correo', correo_mencionado: 'Otro correo', historial: 'Historial', decision: 'Decisión', rol: 'Usuario', antenas: 'Antenas', etiqueta: 'Etiqueta', memoria: 'Memoria', busqueda: 'Búsqueda' }
+const ROTULO = { filtro: 'Filtro', hotel: 'Hotel', correo: 'Correo', correo_mencionado: 'Otro correo', historial: 'Historial', decision: 'Decisión', correccion: 'Tu corrección', rol: 'Usuario', antenas: 'Antenas', etiqueta: 'Etiqueta', memoria: 'Memoria', busqueda: 'Búsqueda' }
 const TIPO = { manual: 'Manual', ticket: 'Ticket parecido', correccion: 'Corrección', plantilla: 'Plantilla' }
 // Motivos de un 👎 rápido (un clic): deben coincidir con AiSuggestionService::MOTIVOS.
 export const MOTIVOS = { tema: 'Se equivocó de tema', dato: 'Faltó un dato o preguntó de más', derivar: 'Debía pasarlo a una persona', responder: 'Podía responder y no lo hizo', inventa: 'Inventó o dio algo incorrecto', tono: 'Tono o redacción' }
@@ -262,7 +262,10 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
                       <div className="ai-act">
                         {s.correction
                           ? <button className="btn sm primary" onClick={() => cargar(true)}>Generar de nuevo con esta indicación</button>
-                          : <button className="btn sm" onClick={() => { setS({ ...s, rating: null }); setCorrigiendo(true) }}><Icon.pencil aria-hidden="true" /> Añadir cómo debía responder</button>}
+                          : <>
+                            <button className="btn sm primary" onClick={() => cargar(true)}>Generar otra sin ese fallo</button>
+                            <button className="btn sm" onClick={() => { setS({ ...s, rating: null }); setCorrigiendo(true) }}><Icon.pencil aria-hidden="true" /> Añadir cómo debía responder</button>
+                          </>}
                       </div>
                     )}
                   </div>

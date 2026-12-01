@@ -487,6 +487,9 @@ export const api = {
   aiRate: (id, rating, correction, reason) => req('ai_suggestions.php?action=rate', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, rating, correction, reason }),
   }),
+  aiTicketOff: (ticket, off) => req('ai_suggestions.php?action=ticket_off', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket, off }),
+  }),
   aiUsed: (id) => req('ai_suggestions.php?action=used', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }),
   }),

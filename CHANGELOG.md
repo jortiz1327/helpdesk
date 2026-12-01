@@ -3,6 +3,18 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.2] — 2026-12-01
+
+### Mejoras
+
+- IA: casilla «No usar IA en este ticket» (reversible). Migración: `tickets.ai_off`.
+- IA: botón «Generar otra sin ese fallo» tras marcar «Mal».
+
+### Arreglos
+
+- IA: lo marcado como «Mal» en un ticket anula la decisión fijada en código y llega al modelo como orden. «Pedir datos» se anula con cualquier motivo salvo tono; las derivaciones obligatorias solo con una corrección escrita.
+- IA: la detección de tienda o comercio mira todos los mensajes del cliente, no solo el último.
+
 ## [1.7.1] — 2026-12-01
 
 ### Mejoras

@@ -308,6 +308,9 @@ class AiSuggestionService
      */
     public function forTicket(int $ticketId, ?int $userId = null, bool $regenerate = false, array $estilo = []): ?object
     {
+        if (DB::table('tickets')->where('id', $ticketId)->value('ai_off')) {
+            return null;
+        }
         $ult = DB::table('messages')->where('ticket_id', $ticketId)->where('direction', 'in')
             ->where('is_internal_note', 0)->orderByDesc('id')->first(['id', 'body']);
         if (! $ult) {
@@ -530,9 +533,18 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
                 $this->paso('historial', null, 'Historial del cliente añadido como contexto (tickets anteriores suyos o de su hotel)');
             }
         }
+        $rechazos = $ticketId ? $this->rechazosDelTicket($ticketId) : [];
+        if ($dec && self::anulaDecision($dec['decision'], $rechazos)) {
+            $this->paso('decision', null, 'Se deja sin efecto la decisión fija («' . $dec['resumen'] . '»): la has rechazado en este ticket');
+            $dec = null;
+        }
         $t->decision = $dec ? "\nDECISIÓN YA TOMADA POR EL SISTEMA (obligatoria; no la discutas ni la cambies): " . $dec['instruccion'] . "\n" : '';
         if ($dec) {
             $this->paso('decision', null, 'Decisión fijada en código: ' . $dec['resumen']);
+        }
+        if ($rechazos) {
+            $t->decision .= self::notaRechazos($rechazos);
+            $this->paso('correccion', true, 'Aplicando lo que has marcado como mal en este ticket');
         }
 
         $this->paso('memoria', null, 'Memoria consultada: ' . count($faqs) . ' preguntas frecuentes · ' . count($ejemplos) . ' respuestas de ejemplo · ' . count($casos) . ' casos/manuales parecidos'
@@ -575,6 +587,45 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             $fila['sources'] = $fuentes();
             return $fila + ['status' => 'failed', 'body' => null, 'error' => mb_substr($e instanceof AiException ? $e->getMessage() : 'Error inesperado', 0, 250)];
         }
+    }
+
+    /** Las últimas respuestas marcadas como «Mal» en este ticket (una corrección retirada por un responsable no cuenta). */
+    private function rechazosDelTicket(int $ticketId): array
+    {
+        return DB::table('ai_suggestions')->where('ticket_id', $ticketId)->where('rating', 'down')
+            ->orderByDesc('rated_at')->orderByDesc('id')->limit(3)->get(['body', 'correction', 'correction_status', 'reason'])
+            ->map(fn ($r) => ['body' => (string) $r->body, 'correccion' => $r->correction_status === 'rejected' ? '' : trim((string) $r->correction), 'motivo' => (string) $r->reason])
+            ->all();
+    }
+
+    /**
+     * ¿Lo rechazado anula la decisión tomada en código? Pedir datos: basta con cualquier «Mal» que no sea de tono.
+     * Derivar (alérgenos, garantías…): solo si el agente ha ESCRITO qué hacer; un clic no desbloquea esos temas.
+     */
+    public static function anulaDecision(string $decision, array $rechazos): bool
+    {
+        foreach ($rechazos as $r) {
+            if ($r['correccion'] !== '' || ($decision === 'pedir_datos' && $r['motivo'] !== '' && $r['motivo'] !== 'tono')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function notaRechazos(array $rechazos): string
+    {
+        $t = "\nEL AGENTE QUE LLEVA ESTE TICKET HA MARCADO COMO MAL ESTAS PROPUESTAS TUYAS. Su indicación manda sobre el orden de decisión y sobre pedir datos: NO repitas lo rechazado. Las normas de privacidad y de no inventar siguen igual.\n";
+        foreach ($rechazos as $r) {
+            $t .= '- Propusiste: «' . mb_substr($r['body'], 0, 400) . '»';
+            if ($r['motivo'] !== '') {
+                $t .= ' · Fallo: ' . (self::MOTIVOS[$r['motivo']] ?? $r['motivo']);
+            }
+            if ($r['correccion'] !== '') {
+                $t .= ' · Cómo debe ser: ' . mb_substr($r['correccion'], 0, 800);
+            }
+            $t .= "\n";
+        }
+        return $t;
     }
 
     /** La herramienta que ve la IA. Las pautas de uso van aquí (el prompt está al límite de su tamaño). */
@@ -669,8 +720,11 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         // Tienda o comercio (no un hotel): balanza, báscula, caja, carnicería, frutería… De momento los lleva una persona del equipo: ni se
         // les pide «hotel» ni se les explica nada. Solo si aún no hay un correo verificado (si ya es un usuario de la app, manda lo demás).
         // Vocabulario y nombres sacados de los clientes reales que no son hoteles (carnicerías, pescaderías, supermercados, garden, bricolaje, vinos, mascotas, pádel…).
+        // Se mira TODO lo que ha escrito el cliente, no solo el último mensaje: quien dijo que es una carnicería lo sigue siendo.
+        $dicho = $t . ' ' . implode(' ', array_map(fn ($m) => ($m['role'] ?? '') === 'user' && is_string($m['content'] ?? null) ? $m['content'] : '', $conversacion));
+        $dicho = mb_strtolower((string) preg_replace('/\p{Mn}/u', '', \Normalizer::normalize($dicho, \Normalizer::FORM_D) ?: $dicho));
         $comercio = preg_match('/\b(tiendas?|supermercados?|balanzas?|basculas?|caja registradora|tpv|carnicerias?|charcuterias?|fruterias?|pescaderias?|panaderias?|pastelerias?|polleria|ultramarinos|autoservicio|ferreteria|bricolaje|garden|jardineria|bodega|licoreria|peluqueria|optica|libreria|mascotas|cash ?& ?carry|mercadillo)\b'
-            . '|\b(alondra|bernal|calvet|areapadel|carviresa|calviresa|cashsur|dispival|goshop|la ?joyosa|lomillos|nova ?garden|penalver|recambios gil|sancrispin|soyoptima|superplus|openplus|ubemar|dialprix|euronics|brico moreno|mischuches|futbol ?factory|vilato|lovepets|divelsa|dps ?market)\b/', $t);
+            . '|\b(alondra|bernal|calvet|areapadel|carviresa|calviresa|cashsur|dispival|goshop|la ?joyosa|lomillos|nova ?garden|penalver|recambios gil|sancrispin|soyoptima|superplus|openplus|ubemar|dialprix|euronics|brico moreno|mischuches|futbol ?factory|vilato|lovepets|divelsa|dps ?market)\b/', $dicho);
         $otraArea = $farmacia || $comercio;
         $acuse = mb_strlen($t) < 200 && preg_match('/gracias|ya funciona|solucionado|resuelto/', $t) && ! str_contains($t, '?');
         if (! $acuse && ! $noEsHotel && ! in_array($estadoCorreo, ['verificado', 'declarado', 'incompleto', 'no_encontrado', 'desactivado'], true) && ! $material && ! $otraArea) {

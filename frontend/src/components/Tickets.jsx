@@ -1616,7 +1616,7 @@ function CuentaAtras({ hasta, onCero, formato }) {
 /* Id del último mensaje del cliente si está sin contestar y se le puede responder; si no, null (la IA no se abre sola). */
 function turnoIa(d) {
   const t = d.ticket
-  if (['resuelto', 'cerrado'].includes(t.status) || t.channel === 'cron') return null
+  if (d.ai_off || ['resuelto', 'cerrado'].includes(t.status) || t.channel === 'cron') return null
   if (t.channel === 'whatsapp' && !d.wa?.window_open) return null
   const ultimo = [...(d.messages || [])].reverse().find((m) => !Number(m.is_internal_note))
   return ultimo && ultimo.direction === 'in' ? ultimo.id : null
@@ -2586,6 +2586,7 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
                 <Composer
                   // El cliente espera respuesta (y se le puede contestar): la IA la prepara sola.
                   aiTurn={turnoIa(d)}
+                  aiOff={!!d.ai_off}
                   onAiChange={() => { load(true); onChange?.() }}
                   // Remonta al cambiar de ticket (si no, el borrador del anterior se
                   // quedaba en pantalla al saltar sin cerrar el modal) y al «Editar» una
