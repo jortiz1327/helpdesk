@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.1] — 2026-12-01
+
+### Mejoras
+
+- Listado: «Pendiente de validación» pasa de la columna Asignado a la del Asunto. Sin migraciones.
+
 ## [1.7.0] — 2026-12-01
 
 ### Mejoras

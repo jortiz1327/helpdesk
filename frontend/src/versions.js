@@ -2,8 +2,17 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.7.0";
+export const APP_VERSION = "1.7.1";
 export const VERSIONS = [
+    {
+        version: "1.7.1",
+        date: "1 dic 2026",
+        resumen: "«Pendiente de validación» se ve junto al asunto del ticket.",
+        mejoras: [
+            "Listado: el aviso «Pendiente de validación» sale en la columna Asunto, con los demás avisos.",
+        ],
+        arreglos: [],
+    },
     {
         version: "1.7.0",
         date: "1 dic 2026",
