@@ -225,4 +225,37 @@ class AiValidacionTest extends TestCase
         $d = \App\Services\Ai\AiSuggestionService::decidir('que hay que hacer', [['role' => 'user', 'text' => 'Soy de la Carnicería Pepe'], ['role' => 'user', 'text' => 'que hay que hacer']], null, false);
         $this->assertSame('derivar', $d['decision']);
     }
+
+    public function test_si_el_equipo_ya_contesta_no_se_vuelve_a_pedir_datos_y_se_continua_el_hilo(): void
+    {
+        $tk = $this->ticket();
+        $this->sugerir($tk);
+        $this->assertStringNotContainsString('CONVERSACIÓN EN CURSO', $this->fake->ultimoSistema);
+
+        $m = $this->mensaje($tk, 'out', '¿Me dice la referencia?');
+        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid]);
+        $this->mensaje($tk, 'in', '000281');
+        $this->sugerir($tk);
+        $this->assertStringContainsString('CONVERSACIÓN EN CURSO', $this->fake->ultimoSistema);
+        $this->assertStringNotContainsString('DECISIÓN YA TOMADA', $this->fake->ultimoSistema);
+    }
+
+    public function test_en_curso_las_derivaciones_obligatorias_siguen(): void
+    {
+        $d = \App\Services\Ai\AiSuggestionService::decidir('el plato lleva mal los alergenos', [], null, false, false, [], false, true);
+        $this->assertSame('derivar', $d['decision']);
+        $this->assertNull(\App\Services\Ai\AiSuggestionService::decidir('soy de una carniceria, que hago', [], null, false, false, [], false, true));
+    }
+
+    public function test_en_curso_una_respuesta_que_solo_deriva_se_reintenta_y_si_no_se_descarta(): void
+    {
+        $tk = $this->ticket();
+        $m = $this->mensaje($tk, 'out', '¿Me dice la referencia?');
+        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid]);
+        $this->mensaje($tk, 'in', '000281');
+        $this->fake->respuesta = 'Gracias por su mensaje. Hemos registrado la incidencia y el equipo la revisará.';
+        $id = $this->sugerir($tk);
+        $this->assertSame(2, $this->fake->llamadas);
+        $this->assertSame('abstained', DB::table('ai_suggestions')->where('id', $id)->value('status'));
+    }
 }

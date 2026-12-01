@@ -38,6 +38,7 @@ class AiSuggestionService
     private const MAX_FAQS = 4;
     private const MAX_EJEMPLOS = 4;
     private const MAX_MENSAJES = 10;
+    private const MAX_HILO = 40;   // para redactar se lee el hilo desde el principio (con tope)
 
     /** Solo el laboratorio: contesta como si la conversación terminara en este mensaje (ignora lo posterior). */
     private ?int $hasta = null;
@@ -486,7 +487,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
                 $t->contact_name = null;
             }
 
-            return $this->componer($t, $this->conversacion($ticketId), $ticketId, $ai, $anonimizar);
+            return $this->componer($t, $this->conversacion($ticketId, self::MAX_HILO), $ticketId, $ai, $anonimizar);
         } finally {
             $this->anonimizar = false;
             $this->hasta = null;
@@ -519,8 +520,10 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         $t->hotel = ($anonimizar && ! $this->evalApi) ? '' : $this->contextoHotel($t->contact_email ?? null, array_values(array_unique(array_merge($t->codigos[0] ?? [], $this->codigosEnTexto($pregunta)))), $textoCliente, $t->contact_name ?? null, $anonimizar ? null : ($t->contact_id ?? null));
 
         $hotelNombrado = $this->hotelLocalizado || (bool) $this->nombresDeHotel($textoCliente);
+        // Ticket EN CURSO: una persona del equipo ya ha contestado. No se empieza de cero (ni verificar, ni «lo derivamos»).
+        $enCurso = $ticketId && ! $anonimizar && $this->contestoElEquipo($ticketId);
         // Evaluaciones: los casos van anonimizados y sin correo, así que la norma de verificar primero NO se aplica (se mide la decisión de fondo; la norma la cubren los tests).
-        $dec = self::decidir($pregunta . ' ' . (string) ($t->subject ?? '') . ' ' . (string) ($t->contact_email ?? ''), $conversacion, $this->estadoCorreo, $hotelNombrado, $this->hotelNoEncontrado || $anonimizar, self::ajenas(), $this->hotelSinApi);
+        $dec = self::decidir($pregunta . ' ' . (string) ($t->subject ?? '') . ' ' . (string) ($t->contact_email ?? ''), $conversacion, $this->estadoCorreo, $hotelNombrado, $this->hotelNoEncontrado || $anonimizar, self::ajenas(), $this->hotelSinApi, $enCurso);
         // Historial (tickets anteriores del cliente o de su hotel): solo en tickets reales y con el correo ya VERIFICADO.
         $t->historial = '';
         if (! $anonimizar && $ticketId && ! empty($t->contact_id) && $this->estadoCorreo === 'verificado') {
@@ -542,6 +545,9 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         if ($dec) {
             $this->paso('decision', null, 'Decisión fijada en código: ' . $dec['resumen']);
         }
+        if ($enCurso) {
+            $this->paso('decision', null, 'El equipo ya está contestando: se redacta el siguiente mensaje de la conversación');
+        }
         if ($rechazos) {
             $t->decision .= self::notaRechazos($rechazos);
             $this->paso('correccion', true, 'Aplicando lo que has marcado como mal en este ticket');
@@ -557,14 +563,24 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         $fila = ['sources' => $fuentes()];
         $this->avisar('Redactando la respuesta…');
         try {
-            $sistema = $this->instrucciones($t, $faqs, $ejemplos, $casos) . $this->notaEstilo();
-            if ($ai instanceof AiProviderConHerramientas && config('ai.memoria_herramienta', true)) {
-                // La IA consulta la memoria por su cuenta si lo que se le dio no basta (como una herramienta interna; el agente no ve ningún botón).
-                $r = $ai->completeConHerramientas($sistema, $this->comoTurnos($conversacion), [self::HERRAMIENTA_MEMORIA],
-                    fn (string $nombre, array $entrada) => $this->buscarParaLaIa($nombre, $entrada, $extraDocs),
-                    (int) config('ai.memoria_max_busquedas', 2));
-            } else {
-                $r = $ai->complete($sistema, $this->comoTurnos($conversacion));
+            $sistema = $this->instrucciones($t, $faqs, $ejemplos, $casos) . ($enCurso ? self::NOTA_EN_CURSO : '') . $this->notaEstilo();
+            $pedir = function (string $sistema) use ($ai, $conversacion, &$extraDocs) {
+                if ($ai instanceof AiProviderConHerramientas && config('ai.memoria_herramienta', true)) {
+                    // La IA consulta la memoria por su cuenta si lo que se le dio no basta (como una herramienta interna; el agente no ve ningún botón).
+                    return $ai->completeConHerramientas($sistema, $this->comoTurnos($conversacion), [self::HERRAMIENTA_MEMORIA],
+                        fn (string $nombre, array $entrada) => $this->buscarParaLaIa($nombre, $entrada, $extraDocs),
+                        (int) config('ai.memoria_max_busquedas', 2));
+                }
+                return $ai->complete($sistema, $this->comoTurnos($conversacion));
+            };
+            $r = $pedir($sistema);
+            // Con el equipo ya contestando, «lo derivamos» (o rendirse) no sirve: se le pide una vez más. Las derivaciones fijadas en código no se tocan.
+            if ($enCurso && ! $dec && empty($r['truncated']) && self::noAporta((string) $r['text'])) {
+                $this->paso('filtro', null, 'La primera propuesta solo derivaba o no decía nada: se le pide que la reescriba');
+                $r2 = $pedir($sistema . "\nTU PRIMER INTENTO FUE: «" . mb_substr(trim((string) $r['text']), 0, 300) . "». NO VALE en una conversación en curso. Escribe el mensaje que explica al cliente lo que el equipo ya averiguó, o haz la pregunta concreta que falta.\n");
+                $r2['input_tokens'] += $r['input_tokens'];
+                $r2['output_tokens'] += $r['output_tokens'];
+                $r = $r2;
             }
             if (! empty($r['truncated'])) {
                 // Un texto cortado a medias no se puede enseñar como si estuviera completo.
@@ -573,7 +589,8 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             }
             [$texto, $this->derivarA] = self::sacarDerivacion(trim($r['text']));
             $texto = self::aplicarFraseDerivacion($texto, $this->derivarA);
-            $sabe = $texto !== '' && ! str_contains($texto, self::NO_SABE);
+            // Si ni a la segunda aporta, mejor sin borrador que anunciar una derivación a quien ya está siendo atendido.
+            $sabe = $texto !== '' && ! str_contains($texto, self::NO_SABE) && ! ($enCurso && ! $dec && self::noAporta($texto));
             $dest = $this->derivarA ? ' · llevar a ' . $this->derivarA['categoria'] : '';
             $this->paso('salida', $sabe ? true : null, $sabe ? 'Respuesta preparada · ' . ($this->derivarA ? 'deriva a una persona del equipo' : self::tipoDeRespuesta($texto)) . $dest . ' (estimado)' : 'La IA no se atreve: no hay borrador, lo debe llevar una persona' . $dest);
             $fila['sources'] = $fuentes();
@@ -588,6 +605,29 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             return $fila + ['status' => 'failed', 'body' => null, 'error' => mb_substr($e instanceof AiException ? $e->getMessage() : 'Error inesperado', 0, 250)];
         }
     }
+
+    /** ¿El texto solo anuncia que se registra/deriva, o es la marca de «no sé»? */
+    public static function noAporta(string $texto): bool
+    {
+        return str_contains($texto, self::NO_SABE) || preg_match('/Hemos registrado (la|su) incidencia/iu', $texto) === 1;
+    }
+
+    /** ¿Una persona del equipo (no un aviso automático) ya ha escrito al cliente en este ticket? */
+    private function contestoElEquipo(int $ticketId): bool
+    {
+        return DB::table('messages')->where('ticket_id', $ticketId)->where('direction', 'out')
+            ->where('is_internal_note', 0)->whereNotNull('author_user_id')
+            ->when($this->hasta, fn ($q) => $q->where('id', '<', $this->hasta))->exists();
+    }
+
+    private const NOTA_EN_CURSO = "\nCONVERSACIÓN EN CURSO (anula el punto 0, el punto 7 y la frase corta de derivar del ORDEN DE DECISIÓN)\n"
+        . "- Una persona del equipo ya está atendiendo a este cliente. Redacta el SIGUIENTE mensaje de esa persona: lee el hilo desde el principio, parte de lo último que dijo el equipo y contesta a lo último del cliente.\n"
+        . "- Usa lo que el equipo ya ha averiguado o explicado en el hilo, aunque no esté en las guías, y explícalo en lenguaje llano con el paso siguiente que le toca al cliente.\n"
+        . "- No vuelvas a pedir datos que ya dio ni a verificarlo. No anuncies que la incidencia se registra, se revisará o se deriva a un departamento.\n"
+        . "- Siguen igual las líneas rojas: nada de precios, garantías, contraseñas ni alérgenos, no inventes pasos y no afirmes que algo está hecho. Esos temas se derivan como siempre.\n"
+        . "- No digas que se ha pasado el caso ni prometas que el equipo hará el cambio, salvo que el equipo ya lo haya dicho en el hilo. Si el fallo está en los datos o el sistema del propio cliente, dile que lo tiene que corregir quien lleve ese sistema.\n"
+        . "- Lo que el equipo escribió en el hilo ES información fiable: explicarlo no es inventar ni es un «cambio interno no documentado». Si el equipo ya dio con la causa, dile al cliente qué significa y qué tiene que hacer (o a quién de los suyos pedírselo).\n"
+        . "- Si aún falta información, haz LA pregunta concreta que desbloquea el caso. Responde solo con " . self::NO_SABE . " únicamente si el tema es una línea roja o el hilo no permite ni explicar ni preguntar nada.\n";
 
     /** Las últimas respuestas marcadas como «Mal» en este ticket (una corrección retirada por un responsable no cuenta). */
     private function rechazosDelTicket(int $ticketId): array
@@ -691,12 +731,12 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
      * @param  array<int, array{role:string, text:string}>  $conversacion
      * @return array{decision:string, instruccion:string, resumen:string}|null
      */
-    public static function decidir(string $texto, array $conversacion, ?string $estadoCorreo, bool $hotelNombrado, bool $noEsHotel = false, ?array $ajenas = null, bool $appSinApi = false): ?array
+    public static function decidir(string $texto, array $conversacion, ?string $estadoCorreo, bool $hotelNombrado, bool $noEsHotel = false, ?array $ajenas = null, bool $appSinApi = false, bool $enCurso = false): ?array
     {
         $t = mb_strtolower((string) preg_replace('/\p{Mn}/u', '', \Normalizer::normalize($texto, \Normalizer::FORM_D) ?: $texto));
         $derivar = fn (string $cat, string $motivo) => ['decision' => 'derivar', 'resumen' => "derivar ($motivo)",
             'instruccion' => "DERIVA. Responde con la frase corta «" . self::fraseDerivacion(self::DEPARTAMENTOS[$cat]['nombre'] ?? 'Soporte') . "» sin preguntar nada ni dar pasos, y añade al final «[[DERIVAR:$cat|$motivo]]»."];
-        $yaRespondio = (bool) array_filter($conversacion, fn ($m) => ($m['role'] ?? '') === 'assistant');
+        $yaRespondio = $enCurso || array_filter($conversacion, fn ($m) => ($m['role'] ?? '') === 'assistant');
 
         // Hoteles o aplicaciones que no gestionamos nosotros (lista editable en Ajustes › Asistente IA): cualquier incidencia la lleva una persona.
         foreach ($ajenas ?? self::AJENAS_POR_DEFECTO as $nombre) {
@@ -727,14 +767,14 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             . '|\b(alondra|bernal|calvet|areapadel|carviresa|calviresa|cashsur|dispival|goshop|la ?joyosa|lomillos|nova ?garden|penalver|recambios gil|sancrispin|soyoptima|superplus|openplus|ubemar|dialprix|euronics|brico moreno|mischuches|futbol ?factory|vilato|lovepets|divelsa|dps ?market)\b/', $dicho);
         $otraArea = $farmacia || $comercio;
         $acuse = mb_strlen($t) < 200 && preg_match('/gracias|ya funciona|solucionado|resuelto/', $t) && ! str_contains($t, '?');
-        if (! $acuse && ! $noEsHotel && ! in_array($estadoCorreo, ['verificado', 'declarado', 'incompleto', 'no_encontrado', 'desactivado'], true) && ! $material && ! $otraArea) {
+        if (! $enCurso && ! $acuse && ! $noEsHotel && ! in_array($estadoCorreo, ['verificado', 'declarado', 'incompleto', 'no_encontrado', 'desactivado'], true) && ! $material && ! $otraArea) {
             return ['decision' => 'pedir_datos', 'resumen' => $hotelNombrado ? 'verificar primero: pedir el correo' : 'verificar primero: pedir hotel y correo',
                 'instruccion' => ($hotelNombrado
                     ? 'ANTES de contestar, pedir datos o derivar hay que VERIFICAR al cliente. El hotel ya consta: PIDE SOLO el correo con el que accede a la aplicación.'
                     : 'ANTES de contestar, pedir datos o derivar hay que VERIFICAR al cliente. PIDE SOLO el nombre de su establecimiento y el correo con el que accede a nuestra aplicación (como máximo esas dos preguntas). No des por hecho que es un hotel (puede ser tienda o farmacia): no digas «hotel» ni «aplicación de hoteles».')
                     . ' No des pasos, diagnóstico ni derives todavía; di que en cuanto lo confirme se lo atiende.'];
         }
-        if ($comercio && ! $farmacia && ! $material && ! $acuse && $estadoCorreo !== 'verificado') {
+        if (! $enCurso && $comercio && ! $farmacia && ! $material && ! $acuse && $estadoCorreo !== 'verificado') {
             return $derivar('soporte', 'tienda o comercio, no un hotel');
         }
         // Alérgenos: lo sensible (qué lleva un plato, datos mal o ausentes) lo lleva una persona; qué alérgenos se muestran lo configura el hotel.
