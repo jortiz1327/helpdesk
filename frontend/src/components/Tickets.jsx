@@ -1226,6 +1226,9 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
                           )}
                           {/* Solo se marca el SLA que pide atención (vencido o por vencer). */}
                           {(() => { const p = slaPeor(t.sla); return p ? slaChip(p[0], p[1]) : null })()}
+                          {t.ai_pending > 0 && (
+                            <span className="tk-ia-pend" title={`${t.ai_pending} respuesta(s) de la IA sin validar`}>Pendiente de validación</span>
+                          )}
                           {sleeping && (
                             <span className="tk-sleep-chip" title={t.snooze_reason || 'Pospuesto'}>
                               💤 {Number(t.snooze_wake_on_reply) ? 'Hasta que responda' : `Hasta ${fmtDate(t.snoozed_until)}`}
@@ -1275,9 +1278,6 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
                               onChange={(uid) => quickAssign(t, uid)}
                               options={opcionesAsignar(meta?.users, t.assigned_to)} />
                           ) : (t.agent_name || <span className="tk-time">Sin asignar</span>)}
-                          {t.ai_pending > 0 && (
-                            <span className="tk-ia-pend" title={`${t.ai_pending} respuesta(s) de la IA sin validar`}>Pendiente de validación</span>
-                          )}
                         </td>
                         <td>{prChip(t.priority, meta)}</td>
                         <td>
