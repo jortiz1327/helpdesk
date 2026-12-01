@@ -3,6 +3,13 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.6.14] — 2026-12-01
+
+### Arreglos
+
+- Correo: los adjuntos con tildes o nombres largos (Excel, Word, ZIP…) se descartaban sin avisar porque el nombre llegaba codificado. Ahora se guardan con su nombre; si algún adjunto se descarta queda anotado en el log.
+- WhatsApp de soporte: cuando el cliente (o nosotros desde el móvil) edita un mensaje, el ticket se actualiza y lo marca «Editado» (al pasar el ratón se ve lo que ponía antes). Sin migraciones.
+
 ## [1.6.13] — 2026-11-25
 
 ### Arreglos

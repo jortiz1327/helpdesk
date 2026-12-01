@@ -1180,6 +1180,8 @@ class TicketsController extends Controller
                 if (!empty($p['delivery_error'])) $m->delivery_error = $p['delivery_error'];
                 // Enviado desde el móvil (WhatsApp Business con Coexistence), no desde el Helpdesk.
                 if (($p['_via'] ?? null) === 'movil') $m->via = 'movil';
+                // Corregido en WhatsApp después de enviarlo: se enseña «Editado» y lo que ponía antes.
+                if (isset($p['_editado'])) $m->edited_from = (string) ($p['_editado']['antes'] ?? '');
             }
             if ($m->_citaId) {
                 $q = $citados[$m->_citaId] ?? null;

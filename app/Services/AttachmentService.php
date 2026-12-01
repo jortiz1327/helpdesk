@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -115,6 +116,23 @@ class AttachmentService
     }
 
     /**
+     * Nombre de un adjunto de correo, descodificado. Con tildes o nombres largos llega como
+     * «=?utf-8?B?…?= =?utf-8?Q?x?=» (RFC 2047) y la librería no siempre lo deshace: la
+     * «extensión» salía ilegible y el Excel o el Word se descartaban.
+     */
+    public static function nombreLegible(string $name): string
+    {
+        if (str_contains($name, '=?')) {
+            $d = iconv_mime_decode($name, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
+            if (is_string($d) && $d !== '') {
+                $name = $d;
+            }
+        }
+        // Lo descodificado viene de fuera: sin saltos de línea, nulos ni barras.
+        return trim((string) preg_replace('/[\x00-\x1F\x7F\/\\\\]+/', ' ', $name));
+    }
+
+    /**
      * Guarda un adjunto a partir de BYTES en crudo (no de una subida HTTP).
      * Lo usa el canal de correo: los adjuntos IMAP no son UploadedFile.
      * Aplica la misma lista blanca y límite de tamaño. Devuelve el id o null si se descarta.
@@ -122,6 +140,7 @@ class AttachmentService
     public function storeRaw(string $name, string $content, ?string $mime, int $ticketId, ?int $messageId, ?int $userId = null, ?string $contentId = null, bool $inline = false, ?int $maxBytes = null): ?int
     {
         $maxBytes = $maxBytes ?: self::MAX_BYTES;
+        $name = self::nombreLegible($name);
         $ext  = strtolower(pathinfo($name, PATHINFO_EXTENSION));
         $size = strlen($content);
 
@@ -132,8 +151,11 @@ class AttachmentService
             if ($porMime) $ext = $porMime;
         }
 
-        if ($ext === '' || !in_array($ext, self::ALLOWED_EXT, true)) return null;
-        if ($size <= 0 || $size > $maxBytes) return null;
+        if ($ext === '' || !in_array($ext, self::ALLOWED_EXT, true) || $size <= 0 || $size > $maxBytes) {
+            // Que un adjunto no se pierda sin dejar rastro: sin esto no hay forma de saber qué pasó.
+            Log::warning('Adjunto descartado', ['ticket_id' => $ticketId, 'nombre' => mb_substr($name, 0, 190), 'mime' => $mime, 'bytes' => $size]);
+            return null;
+        }
 
         // Nombre en disco aleatorio (mismo criterio que store()): el nombre original
         // nunca se usa como ruta.

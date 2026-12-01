@@ -2395,6 +2395,10 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
                               ? (esWa ? waTexto(m.body) : m.body)
                               : (!m.media_url && !sinArchivo && !(m.attachments || []).length && <i>[{m.type}]</i>)}
 
+                        {m.edited_from != null && (
+                          <small className="b-edit" title={m.edited_from ? `Antes ponía: ${m.edited_from}` : 'Antes no tenía texto'}>Editado</small>
+                        )}
+
                         {/* Adjuntos: se excluyen las imágenes EN LÍNEA (inline), que ya
                             se muestran dentro del cuerpo del correo (firma, etc.). */}
                         {(() => {

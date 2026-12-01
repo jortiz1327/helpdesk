@@ -4069,6 +4069,7 @@ input[type="time"].cmp-var::-webkit-calendar-picker-indicator:hover { opacity: 1
 .is-wa .tk-star.on { opacity: 1; }
 .b-via { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-weight: 500; }
 .b-via svg { width: 11px; height: 11px; fill: currentColor; }
+.b-edit { display: block; margin-top: 3px; color: var(--ink-3); font-size: 11px; font-style: italic; cursor: help; }
 
 /* Hora (y ✓✓) flotando al final de la última línea: si cabe, no ocupa una línea más. */
 .is-wa .tk-msg:not(.note) .tk-bub .b-t {

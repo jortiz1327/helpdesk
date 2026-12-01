@@ -73,8 +73,11 @@ class SoporteWhatsApp
         $wamid = (string) ($m['id'] ?? '');
         if ($wamid === '' || DB::table('messages')->where('wamid', $wamid)->exists()) return false;
 
+        // El cliente (o nosotros desde el móvil) corrige un mensaje ya enviado.
+        if (($m['type'] ?? '') === 'edit') return $this->editar($m, $dir);
+
         [$tipo, $body, $media] = self::contenido($m);
-        if ($tipo === null) return false;   // reacciones, ediciones, errores…
+        if ($tipo === null) return false;   // reacciones, borrados, errores…
 
         $contactId = $this->contacto($waId, $nombre);
         $cuando = isset($m['timestamp'])
@@ -111,6 +114,33 @@ class SoporteWhatsApp
         // Aviso a los agentes solo cuando escribe el CLIENTE en un ticket que ya existía (el
         // nuevo ya avisó con «created»). Lo nuestro desde el móvil solo refresca pantallas.
         $this->tickets->broadcast($dir === 'out' ? 'reply' : ($nuevo ? 'updated' : 'message'), $ticketId);
+        return true;
+    }
+
+    /**
+     * Edición de WhatsApp (Coexistence): se cambia el texto del mensaje ORIGINAL y se guarda lo que ponía antes
+     * (payload `_editado`), para que en el ticket se vea «Editado» y se pueda consultar. false si no hay nada que cambiar.
+     */
+    protected function editar(array $m, string $dir): bool
+    {
+        $original = (string) ($m['edit']['original_message_id'] ?? '');
+        [$tipo, $body] = self::contenido($m['edit']['message'] ?? []);
+        if ($original === '' || $tipo === null || $body === null) return false;
+
+        $msg = DB::table('messages')->where('wamid', $original)->where('funcion', 'soporte')->where('direction', $dir)
+            ->first(['id', 'ticket_id', 'body', 'payload']);
+        if (!$msg) {
+            Log::info('WhatsApp soporte: edición de un mensaje que no tenemos', ['wamid' => $original]);
+            return false;
+        }
+        $p = json_decode((string) $msg->payload, true) ?: [];
+        $ts = (int) ($m['timestamp'] ?? 0);
+        // Reintentos de Meta o una edición más antigua que llega tarde: no pisan la última.
+        if ($ts < (int) ($p['_editado']['ts'] ?? 0) || $body === (string) $msg->body) return false;
+
+        $p['_editado'] = ['antes' => $p['_editado']['antes'] ?? (string) $msg->body, 'ts' => $ts];
+        DB::table('messages')->where('id', $msg->id)->update(['body' => $body, 'payload' => json_encode($p, JSON_UNESCAPED_UNICODE)]);
+        if ($msg->ticket_id) $this->tickets->broadcast('updated', (int) $msg->ticket_id);
         return true;
     }
 

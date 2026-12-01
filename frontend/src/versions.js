@@ -2,8 +2,19 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.6.13";
+export const APP_VERSION = "1.6.14";
 export const VERSIONS = [
+    {
+        version: "1.6.14",
+        date: "1 dic 2026",
+        resumen: "Los Excel y otros adjuntos con tilde vuelven a llegar, y los mensajes editados en WhatsApp se actualizan.",
+        mejoras: [
+            "WhatsApp: si se edita un mensaje, el ticket muestra el texto corregido y lo marca «Editado»; al pasar el ratón se ve lo que ponía antes.",
+        ],
+        arreglos: [
+            "Correo: los adjuntos con tildes o nombres largos (Excel, Word, ZIP…) ya no se pierden.",
+        ],
+    },
     {
         version: "1.6.13",
         date: "25 nov 2026",

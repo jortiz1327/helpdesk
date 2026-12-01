@@ -98,6 +98,7 @@ class HistorialClienteTest extends TestCase
         foreach (range(1, 5) as $i) {
             $this->ticket($c, "Asunto $i", "Pregunta $i", "Respuesta $i");
         }
-        $this->assertSame(3, substr_count(HistorialCliente::para($c, null), "\n- 2"));
+        // Se cuentan las líneas con fecha (dd/mm/aaaa), sea el día que sea.
+        $this->assertSame(3, preg_match_all('#\n- \d{2}/\d{2}/\d{4} #', HistorialCliente::para($c, null)));
     }
 }
