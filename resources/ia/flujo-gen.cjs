@@ -85,7 +85,7 @@ box('n1', C, y, 340, 'cli', '① Cliente escribe', ['por correo, WhatsApp, formu
 chip('c9', 255, N.n1.y + N.n1.h / 2 - 16, 210, 'cli', 'Vuelve aquí desde el paso 9');
 arr([N.c9.r, N.n1.l]);
 y = N.n1.y + N.n1.h + GAP;
-box('n2', C, y, 340, 'ag', '② El agente pide la sugerencia', ['abre el ticket y pulsa «Sugerir»', 'la IA no actúa por su cuenta']);
+box('n2', C, y, 340, 'ag', '② El agente abre el ticket', ['se prepara sola si espera respuesta', 'WhatsApp fuera de las 24 h: no se genera']);
 arr([N.n1.b, N.n2.t]);
 y = N.n2.y + N.n2.h + GAP;
 
@@ -239,16 +239,16 @@ arr([[BUS, yb], [C, yb]], { noarrow: true });
 const bottomE = N.s1.y + N.s1.h + 18;
 
 /* ===================== F. AGENTE Y APRENDIZAJE ===================== */
-y = seccion('F', 'Agente y aprendizaje', 'La persona decide; lo que corrige mejora al momento a la IA', bottomE + 18);
-box('g1', C, y, 400, 'ag', '⑨ El agente ve la sugerencia', ['decide él: la IA nunca envía nada', 'aquí también llegan los casos de la sección A']);
+y = seccion('F', 'Agente y aprendizaje', 'La persona decide; sin validar las respuestas no se resuelve ni se cierra el ticket', bottomE + 18);
+box('g1', C, y, 400, 'ag', '⑨ El agente ve la sugerencia', ['queda pegada en el editor, sin enviar', 'aquí también llegan los casos de la sección A']);
 arr([N.s1.b, N.g1.t]);
 const yf = N.g1.y + N.g1.h + 28;
 const fx = [185, 485, 785, 1085];
 const fs2 = [
-  ['f3', 'sys', 'Contesta sin la IA', ['si no hay propuesta o no le sirve', 'el cliente recibe su respuesta'], null],
-  ['f2', 'ag', 'Copia y envía él', ['puede retocarla antes', 'se apunta como usada'], 'mail'],
-  ['f1', 'ag', 'Útil', ['queda en el historial', 'para medir cuánto acierta la IA'], 'up'],
-  ['f4', 'no', 'No sirve', ['escribe qué falló y cómo había', 'que responder · queda en el historial'], 'down'],
+  ['f3', 'sys', 'Contesta sin la IA', ['la marca «No aplicaba»', 'el cliente recibe su respuesta'], null],
+  ['f2', 'ag', 'La revisa y la envía', ['sin cambios cuenta como «Bien»', 'se apunta como usada'], 'mail'],
+  ['f1', 'ag', 'Bien', ['queda en el historial', 'para medir cuánto acierta la IA'], 'up'],
+  ['f4', 'no', 'Mal', ['un motivo con un clic, o escribe', 'cómo había que responder'], 'down'],
 ];
 arr([N.g1.b, [C, yf]], { noarrow: true });
 arr([[fx[0], yf], [fx[3], yf]], { noarrow: true });

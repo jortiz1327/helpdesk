@@ -118,13 +118,13 @@
   </header>
 
   <section class="paso">
-    <h2><span class="num">1</span> Pídele un borrador</h2>
+    <h2><span class="num">1</span> Abre el ticket</h2>
     <div class="escena">
       <div class="ficha"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Abres un ticket</div>
       <span class="flecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <div class="ficha tu"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i><span>Pulsas <b>«Sugerir»</b></span></div>
+      <div class="ficha tu"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i><span>Si el cliente espera respuesta</span></div>
       <span class="flecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <div class="ficha ia"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/></svg></i>La IA te deja un borrador</div>
+      <div class="ficha ia"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/></svg></i>El borrador ya está en el editor</div>
     </div>
     <p>Tarda unos segundos. Te enseña también <b>en qué se ha fijado</b>.</p>
   </section>
@@ -134,7 +134,7 @@
     <div class="escena">
       <div class="ficha ia"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>Borrador</div>
       <span class="flecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <div class="ficha tu"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></i>Lo copias</div>
+      <div class="ficha tu"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></i>Lo revisas</div>
       <span class="flecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       <div class="ficha tu"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></i>Lo retocas</div>
       <span class="flecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
@@ -146,14 +146,15 @@
   <section class="paso">
     <h2><span class="num">3</span> Dile qué tal lo ha hecho</h2>
     <div class="botones">
-      <div class="boton bien"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Útil</div>
-      <div class="boton corr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Corregir</div>
+      <div class="boton bien"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Bien</div>
+      <div class="boton corr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Mal</div>
     </div>
     <p style="text-align:center"><span class="reloj"><svg class="ico-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Son 5 segundos</span></p>
     <div class="dos">
-      <div class="mini"><h3>Útil</h3><p>«Me ha servido». La IA sabe que va bien.</p></div>
-      <div class="mini"><h3>Corregir</h3><p>«No era eso». Y le cuentas cómo era (paso 4).</p></div>
+      <div class="mini"><h3>Bien</h3><p>«Me ha servido». Si la envías sin cambiar nada, se anota sola.</p></div>
+      <div class="mini"><h3>Mal</h3><p>«No era eso». Un motivo con un clic, o le cuentas cómo era (paso 4).</p></div>
     </div>
+    <p>Si no la usaste o no sabes juzgarla, marca <b>«No aplicaba»</b>. Puedes validar más tarde, pero <b>sin validar no se puede resolver ni cerrar el ticket</b>. En el listado verás «Pendiente de validación».</p>
   </section>
 
   <section class="paso">

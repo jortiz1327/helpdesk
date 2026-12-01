@@ -3,6 +3,16 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.0] — 2026-12-01
+
+### Mejoras
+
+- IA: al abrir un ticket sin contestar se prepara la respuesta, se abre el panel lateral (acoplado en pantallas anchas) y el borrador queda en el editor sin enviar. No pisa texto escrito por el agente.
+- IA: validación obligatoria (Bien / Mal / No aplicaba) antes de resolver o cerrar, también en lote. No afecta a cierres automáticos, alertas cron, fusiones ni sugerencias anteriores. Enviar el borrador sin cambios cuenta como «Bien».
+- Listado: «Pendiente de validación» junto al agente y filtro «Pendientes de validar».
+- WhatsApp: con la ventana de 24 h cerrada no se genera sugerencia.
+- Migración: `needs_validation` y `rating_auto` en `ai_suggestions`.
+
 ## [1.6.14] — 2026-12-01
 
 ### Arreglos

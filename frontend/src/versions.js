@@ -2,8 +2,21 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.6.14";
+export const APP_VERSION = "1.7.0";
 export const VERSIONS = [
+    {
+        version: "1.7.0",
+        date: "1 dic 2026",
+        resumen: "La IA deja la respuesta preparada al abrir el ticket, y hay que decir si acertó antes de resolverlo.",
+        mejoras: [
+            "Al abrir un ticket sin contestar, la IA prepara la respuesta, abre el panel y la deja en el editor. No se envía nada solo y no pisa lo que ya hayas escrito.",
+            "Antes de resolver o cerrar hay que marcar cada respuesta de la IA: Bien, Mal o No aplicaba. Se puede hacer más tarde, todo en una sola ventana.",
+            "Si envías la respuesta sin cambiar nada, cuenta como «Bien» automáticamente.",
+            "En el listado: etiqueta «Pendiente de validación» y filtro «Pendientes de validar».",
+            "WhatsApp: con la ventana de 24 h cerrada no se genera respuesta.",
+        ],
+        arreglos: [],
+    },
     {
         version: "1.6.14",
         date: "1 dic 2026",
