@@ -1,0 +1,188 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\Ai\AiProvider;
+use App\Services\Ai\ValidacionIa;
+use App\Services\TicketService;
+use App\Services\TokenService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/** Validación obligatoria: no se resuelve ni se cierra con respuestas de la IA sin valorar. El proveedor es de pega. */
+class AiValidacionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private FakeAi $fake;
+    private int $cat;
+    private int $cid;
+    private string $token;
+    private int $uid;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fake = new FakeAi();
+        $this->app->instance(AiProvider::class, $this->fake);
+        Setting::put('ai_suggestions_enabled', '1');
+        $this->cat = DB::table('ticket_categories')->insertGetId(['key' => 'a', 'name' => 'Etiquetas', 'color' => '#888', 'position' => 1, 'active' => 1]);
+        $this->cid = DB::table('contacts')->insertGetId(['name' => 'Marta', 'email' => 'm@x.com', 'wa_id' => '34600111222']);
+        $this->seed(\Database\Seeders\RolesPermissionsSeeder::class);
+        $u = User::create(['name' => 'Ana', 'email' => 'ana@x.com', 'password' => bcrypt('x')]);
+        $u->assignRole('agente');
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        DB::table('user_ticket_categories')->insert(['user_id' => $u->id, 'category_id' => $this->cat]);
+        $this->uid = $u->id;
+        $this->token = TokenService::make($u);
+    }
+
+    private function ticket(string $canal = 'email', ?string $hace = null): int
+    {
+        $at = $hace ? now()->sub($hace) : now();
+        $id = DB::table('tickets')->insertGetId([
+            'code' => 'TK-' . uniqid(), 'subject' => 'Etiqueta sin conexión', 'status' => 'abierto', 'priority' => 'media',
+            'channel' => $canal, 'contact_id' => $this->cid, 'category_id' => $this->cat, 'assigned_to' => $this->uid,
+            'opened_at' => $at, 'last_message_at' => $at, 'created_at' => $at, 'updated_at' => $at,
+        ]);
+        $this->mensaje($id, 'in', 'Mi etiqueta no cambia', $canal, $at);
+        return $id;
+    }
+
+    private function mensaje(int $ticket, string $dir, string $texto, string $canal = 'email', $at = null): int
+    {
+        return DB::table('messages')->insertGetId(['contact_id' => $this->cid, 'wa_id' => '', 'ticket_id' => $ticket, 'direction' => $dir,
+            'body' => $texto, 'channel' => $canal, 'funcion' => 'soporte', 'created_at' => $at ?? now()]);
+    }
+
+    private function api()
+    {
+        return $this->withHeader('X-App-Token', $this->token);
+    }
+
+    private function sugerir(int $tk): ?int
+    {
+        return $this->api()->getJson("/api/ai_suggestions.php?action=suggest&ticket=$tk")->assertOk()->json('suggestion.id');
+    }
+
+    private function estado(int $tk, string $st = 'resuelto')
+    {
+        return $this->api()->postJson('/api/tickets.php?action=status', ['id' => $tk, 'status' => $st]);
+    }
+
+    private function valorar(int $id, string $rating, ?string $motivo = null)
+    {
+        return $this->api()->postJson('/api/ai_suggestions.php?action=rate', ['id' => $id, 'rating' => $rating, 'reason' => $motivo]);
+    }
+
+    public function test_no_se_resuelve_ni_se_cierra_hasta_validar(): void
+    {
+        $tk = $this->ticket();
+        $id = $this->sugerir($tk);
+
+        foreach (['resuelto', 'cerrado'] as $st) {
+            $r = $this->estado($tk, $st)->assertStatus(422);
+            $this->assertSame($id, $r->json('ai_pending.0.id'));
+            $this->assertSame('Mi etiqueta no cambia', $r->json('ai_pending.0.question'));
+        }
+        $this->assertSame('abierto', DB::table('tickets')->where('id', $tk)->value('status'));
+        $this->estado($tk, 'planificado')->assertOk();   // otros estados no se bloquean
+
+        $this->valorar($id, 'na')->assertOk();
+        $this->estado($tk)->assertOk();
+        $this->assertSame('resuelto', DB::table('tickets')->where('id', $tk)->value('status'));
+    }
+
+    public function test_el_listado_lo_marca_como_pendiente_y_filtra_los_mios(): void
+    {
+        $tk = $this->ticket();
+        $this->ticket();   // sin sugerencia
+        $id = $this->sugerir($tk);
+
+        $r = $this->api()->getJson('/api/tickets.php?action=list')->assertOk();
+        $this->assertSame(1, $r->json('ai_mine'));
+        $this->assertSame(1, collect($r->json('tickets'))->firstWhere('id', $tk)['ai_pending']);
+        $this->assertSame([$tk], collect($this->api()->getJson('/api/tickets.php?action=list&ai=mine&status=all')->json('tickets'))->pluck('id')->all());
+
+        $this->valorar($id, 'down', 'tema')->assertOk();
+        $this->assertSame(0, $this->api()->getJson('/api/tickets.php?action=list')->json('ai_mine'));
+    }
+
+    public function test_en_lote_se_saltan_los_pendientes_y_se_dice_cuales(): void
+    {
+        $con = $this->ticket();
+        $sin = $this->ticket();
+        $this->sugerir($con);
+        $r = $this->api()->postJson('/api/tickets.php?action=bulk', ['ids' => [$con, $sin], 'op' => 'status', 'status' => 'resuelto'])->assertOk();
+        $this->assertSame(1, $r->json('affected'));
+        $this->assertSame([DB::table('tickets')->where('id', $con)->value('code')], $r->json('sin_validar'));
+    }
+
+    public function test_los_cierres_automaticos_no_se_bloquean(): void
+    {
+        $tk = $this->ticket();
+        $this->sugerir($tk);
+        $this->assertTrue(app(TicketService::class)->setStatus($tk, 'cerrado', null, false));
+    }
+
+    public function test_con_el_asistente_apagado_no_se_exige_nada(): void
+    {
+        $tk = $this->ticket();
+        $this->sugerir($tk);
+        Setting::put('ai_suggestions_enabled', '0');
+        $this->estado($tk)->assertOk();
+    }
+
+    public function test_enviarla_sin_cambios_cuenta_como_bien_y_cambiarla_deja_la_validacion_pendiente(): void
+    {
+        $tk = $this->ticket();
+        $id = $this->sugerir($tk);
+        $body = DB::table('ai_suggestions')->where('id', $id)->value('body');
+
+        ValidacionIa::alResponder($tk, '<p>Otra cosa distinta</p>', $this->uid);
+        $this->assertCount(1, ValidacionIa::pendientes($tk));
+
+        ValidacionIa::alResponder($tk, '<p>' . nl2br(e($body)) . '</p>', $this->uid);
+        $s = DB::table('ai_suggestions')->where('id', $id)->first();
+        $this->assertSame('up', $s->rating);
+        $this->assertSame(1, (int) $s->rating_auto);
+        $this->assertNotNull($s->used_at);
+        $this->assertSame([], ValidacionIa::pendientes($tk));
+    }
+
+    public function test_regenerar_dentro_del_mismo_turno_exige_solo_la_ultima_y_un_turno_nuevo_suma(): void
+    {
+        $tk = $this->ticket();
+        $this->sugerir($tk);
+        $this->mensaje($tk, 'in', 'Y la otra tampoco');
+        $segunda = $this->sugerir($tk);
+        $this->assertSame([$segunda], array_column(ValidacionIa::pendientes($tk), 'id'));
+
+        $this->mensaje($tk, 'out', 'Pruebe a reiniciar');
+        $this->mensaje($tk, 'in', 'Sigue igual');
+        $tercera = $this->sugerir($tk);
+        $this->assertSame([$segunda, $tercera], array_column(ValidacionIa::pendientes($tk), 'id'));
+    }
+
+    public function test_whatsapp_con_la_ventana_cerrada_no_genera_nada(): void
+    {
+        $tk = $this->ticket('whatsapp', '30 hours');
+        $r = $this->api()->getJson("/api/ai_suggestions.php?action=suggest&ticket=$tk")->assertOk();
+        $this->assertNull($r->json('suggestion'));
+        $this->assertTrue($r->json('wa_closed'));
+        $this->assertSame(0, $this->fake->llamadas);
+
+        $abierto = $this->ticket('whatsapp');
+        $this->assertNotNull($this->sugerir($abierto));
+    }
+
+    public function test_las_alertas_cron_no_exigen_validacion(): void
+    {
+        $tk = $this->ticket('cron');
+        $this->sugerir($tk);
+        $this->assertSame([], ValidacionIa::pendientes($tk));
+    }
+}

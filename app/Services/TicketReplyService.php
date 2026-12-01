@@ -129,6 +129,9 @@ class TicketReplyService
         if ($savedIds) {
             DB::table('attachments')->whereIn('id', $savedIds)->update(['message_id' => $messageId]);
         }
+        if ($me?->id) {
+            \App\Services\Ai\ValidacionIa::alResponder((int) $t->id, $html, (int) $me->id);
+        }
 
         return ['ok' => true, 'id' => $messageId, 'warnings' => $warnings];
     }
@@ -171,6 +174,7 @@ class TicketReplyService
                 return ['ok' => false, 'error' => self::errorMeta($res), '_status' => 502];
             }
             $ids[] = ChatService::storeMessage((int) $t->contact_id, $to, 'out', 'text', $texto, $opts + ['wamid' => $res['messages'][0]['id']]);
+            \App\Services\Ai\ValidacionIa::alResponder((int) $t->id, $html, (int) $me->id);
         }
 
         // Adjuntos: subir a Meta, enviar y guardar copia propia colgada del mensaje.

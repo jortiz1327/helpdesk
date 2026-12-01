@@ -326,6 +326,11 @@ class AiSuggestionService
             }
         }
 
+        // WhatsApp con la ventana de 24 h cerrada: no se puede contestar, no se genera ni se gasta.
+        if (ValidacionIa::ventanaCerrada($ticketId)) {
+            return null;
+        }
+
         $this->estilo = $estilo;
         try {
             return $this->generate($ticketId, (int) $ult->id, $userId);
@@ -451,6 +456,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
         ];
         $id = DB::table('ai_suggestions')->insertGetId($fila);
+        ValidacionIa::alGenerar($id);
         return DB::table('ai_suggestions')->where('id', $id)->first();
     }
 
@@ -869,12 +875,13 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
     /** Motivos de un 👎 rápido (un clic). */
     public const MOTIVOS = ['tema' => 'Se equivocó de tema', 'dato' => 'Faltó un dato o preguntó de más', 'derivar' => 'Debía pasarlo a una persona', 'responder' => 'Podía responder y no lo hizo', 'inventa' => 'Inventó o dio algo incorrecto', 'tono' => 'Tono o redacción'];
 
-    public function rate(int $id, string $rating, ?string $correction, int $userId, ?string $reason = null): object
+    public function rate(int $id, string $rating, ?string $correction, int $userId, ?string $reason = null, bool $automatica = false): object
     {
-        if (! in_array($rating, ['up', 'down'], true)) {
+        // na = «No aplicaba»: ni buena ni mala (no la usó o no sabe juzgarla). No cuenta en el acierto.
+        if (! in_array($rating, ['up', 'down', 'na'], true)) {
             throw new InvalidArgumentException('Valoración no válida');
         }
-        $correction = trim((string) $correction);
+        $correction = $rating === 'na' ? '' : trim((string) $correction);
         $reason = $rating === 'down' && $reason !== null && isset(self::MOTIVOS[$reason]) ? $reason : null;
         // Un 👎 vale con un motivo de un clic (queda apuntado) o con una corrección escrita; solo la corrección alimenta a la IA.
         if ($rating === 'down' && mb_strlen($correction) < 5 && $reason === null) {
@@ -888,7 +895,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         $propia = $conCorreccion;
         DB::table('ai_suggestions')->where('id', $id)->update([
             'rating' => $rating, 'correction' => $conCorreccion ? mb_substr($correction, 0, 4000) : null, 'reason' => $reason,
-            'rated_by' => $userId, 'rated_at' => now(), 'updated_at' => now(),
+            'rated_by' => $userId, 'rated_at' => now(), 'updated_at' => now(), 'rating_auto' => $automatica,
             'correction_status' => $propia ? 'validated' : 'pending',
             'correction_reviewed_by' => $propia ? $userId : null,
             'correction_reviewed_at' => $propia ? now() : null,
@@ -1016,7 +1023,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         }
         $total = (clone $b)->count();
         $filas = $b->orderByDesc('e.id')->offset(max(0, $desde))->limit(max(1, min(100, $limite)))
-            ->get(['e.id', 'e.type', 'e.rating', 'e.correction', 'e.reason', 'e.correction_status', 'e.ai_body', 'e.created_at', 'e.ticket_id', 'e.suggestion_id',
+            ->get(['e.id', 'e.type', 'e.rating', 'e.correction', 'e.reason', 'e.correction_status', 'e.ai_body', 'e.created_at', 'e.ticket_id', 'e.suggestion_id', 's.rating_auto',
                 'u.name as user_name', 't.code as ticket_code', 't.subject', 's.status as sug_status', 's.created_at as sug_at', 's.used_at']);
         $items = $filas->map(function ($r) {
             $enviado = DB::table('messages as m')->leftJoin('users as a', 'a.id', '=', DB::raw('COALESCE(m.sent_by, m.author_user_id)'))
@@ -1027,7 +1034,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
                 'id' => (int) $r->id, 'type' => $r->type, 'rating' => $r->rating, 'status' => $r->correction_status,
                 'user' => $r->user_name, 'at' => $r->created_at, 'ticket_id' => (int) $r->ticket_id, 'ticket_code' => $r->ticket_code, 'subject' => $r->subject,
                 'ai' => $r->sug_status === 'abstained' ? '(la IA no se atrevió a contestar)' : self::textoPlano($r->ai_body),
-                'correction' => $r->correction, 'reason' => $r->reason ? (self::MOTIVOS[$r->reason] ?? $r->reason) : null, 'used' => $r->used_at !== null,
+                'correction' => $r->correction, 'reason' => $r->reason ? (self::MOTIVOS[$r->reason] ?? $r->reason) : null, 'used' => $r->used_at !== null, 'auto' => $r->type === 'rating' && $r->rating === 'up' && (bool) $r->rating_auto,
                 'sent' => $enviado ? ['text' => self::textoPlano($enviado->body), 'by' => $enviado->by, 'at' => $enviado->created_at] : null,
             ];
         })->all();

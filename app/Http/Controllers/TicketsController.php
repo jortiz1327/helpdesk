@@ -352,6 +352,10 @@ class TicketsController extends Controller
         $s = trim((string) $request->query('q', ''));
         $donde = $request->query('search_in') === 'messages' ? 'messages' : 'ficha';
 
+        if (! $soloEstructural && $request->query('ai') === 'mine') {
+            \App\Services\Ai\ValidacionIa::soloMios($q, (int) $me->id);
+        }
+
         if ($s !== '' && $donde === 'ficha') {
             [$termino] = $this->terminoTextoCompleto($s);
             $like = "%$s%";
@@ -613,6 +617,10 @@ class TicketsController extends Controller
             ->whereIn('ticket_id', $ids)->pluck('ticket_id')->flip()->all() : [];
         foreach ($rows as $t) $t->mentioned = isset($mencion[$t->id]);
 
+        // Respuestas de la IA sin validar («Pendiente de validación»).
+        $iaPend = \App\Services\Ai\ValidacionIa::contar($ids);
+        foreach ($rows as $t) $t->ai_pending = $iaPend[$t->id] ?? 0;
+
         // WhatsApp: ¿sigue abierta la ventana de 24 h? Una consulta para toda la página. Va
         // por CLIENTE (como el bloqueo al responder): un mensaje suyo en otro ticket también la abre.
         $waContactos = $rows->where('channel', 'whatsapp')->pluck('contact_id')->filter()->unique()->values()->all();
@@ -644,6 +652,8 @@ class TicketsController extends Controller
             'tickets'   => $rows,
             'can_times' => $canTimes,
             'counts'    => $this->countsScoped($me, $request),
+            'ai_mine'   => \App\Services\Ai\ValidacionIa::activa()
+                ? \App\Services\Ai\ValidacionIa::soloMios($this->baseQuery($me), (int) $me->id)->count('t.id') : 0,
             'page'      => $pagina,
             'per_page'  => $porPagina,
             'total'     => $total,
@@ -1108,6 +1118,7 @@ class TicketsController extends Controller
             'cc_sugerido' => $this->ccDelHilo($messages, (string) $t->contact_email),
             // WhatsApp: ventana de 24 h y conversaciones anteriores del cliente.
             'wa' => $t->channel === 'whatsapp' ? $this->waContexto($t, $me) : null,
+            'ai_pending' => \App\Services\Ai\ValidacionIa::pendientes((int) $t->id),
         ]);
     }
 
@@ -1712,8 +1723,20 @@ class TicketsController extends Controller
         ]);
 
         if ($bloqueo = $this->sinAcceso($me, (int) $data['id'])) return $bloqueo;
+        if ($pendientes = $this->iaSinValidar((int) $data['id'], $data['status'])) {
+            return response()->json(['ok' => false, 'ai_pending' => $pendientes,
+                'error' => 'Antes de resolver o cerrar, valida las respuestas de la IA de este ticket'], 422);
+        }
         $this->tickets->setStatus((int) $data['id'], $data['status'], (int) $me->id);
         return response()->json(['ok' => true]);
+    }
+
+    /** Las respuestas de la IA sin validar que impiden pasar este ticket a ese estado (vacío = se puede). */
+    protected function iaSinValidar(int $id, string $status): array
+    {
+        if (! in_array($status, ['resuelto', 'cerrado'], true)) return [];
+        if (DB::table('tickets')->where('id', $id)->value('status') === $status) return [];
+        return \App\Services\Ai\ValidacionIa::pendientes($id);
     }
 
     protected function assign(Request $request)
@@ -2045,11 +2068,13 @@ class TicketsController extends Controller
         if (!$visible) return response()->json(['ok' => false, 'error' => 'Sin tickets válidos'], 400);
 
         $n = 0;
+        $sinValidar = [];   // tickets que no cambian por tener respuestas de la IA sin validar
         if ($op === 'status') {
             if (!$me->can('tickets.close')) return response()->json(['ok' => false, 'error' => 'Sin permiso'], 403);
             $st = (string) $request->input('status');
             if (!array_key_exists($st, TicketService::STATUSES)) return response()->json(['ok' => false, 'error' => 'Estado no válido'], 400);
             foreach ($visible as $tid) {
+                if ($this->iaSinValidar((int) $tid, $st)) { $sinValidar[] = (int) $tid; continue; }
                 if ($this->tickets->setStatus($tid, $st, (int) $me->id)) $n++;
             }
         } elseif ($op === 'assign') {
@@ -2089,6 +2114,7 @@ class TicketsController extends Controller
                 if (
                     $tid && array_key_exists($st, TicketService::STATUSES)
                     && in_array($tid, $visible, true)
+                    && ! $this->iaSinValidar($tid, $st)
                     && $this->tickets->setStatus($tid, $st, (int) $me->id)
                 ) $n++;
             }
@@ -2140,7 +2166,8 @@ class TicketsController extends Controller
             return response()->json(['ok' => false, 'error' => 'Operación no válida'], 400);
         }
 
-        return response()->json(['ok' => true, 'affected' => $n]);
+        return response()->json(['ok' => true, 'affected' => $n,
+            'sin_validar' => $sinValidar ? DB::table('tickets')->whereIn('id', $sinValidar)->pluck('code')->all() : []]);
     }
 
     /**

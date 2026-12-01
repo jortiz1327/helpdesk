@@ -10,6 +10,7 @@ import WaUsageMeter from './WaUsageMeter.jsx'
 import SedeField from './SedeField.jsx'
 import OrgFilter from './OrgFilter.jsx'
 import Composer from './Composer.jsx'
+import AiValidar from './AiValidar.jsx'
 import Agents from './Agents.jsx'
 import CronAlerts from './CronAlerts.jsx'
 import LoadError from './LoadError.jsx'
@@ -278,7 +279,10 @@ function resaltar(texto, aguja) {
 }
 
 // search_in: 'ficha' (código/asunto/cliente) o 'messages' (dentro de la conversación)
-const BASE_F = { q: '', search_in: 'ficha', priority: 'all', category: 'all', label: 'all', channel: 'all', sla: 'all', org: 'all', ...VIEWS[0].f }
+// «Mis pendientes de validar»: solo aparece si tengo respuestas de la IA sin valorar (también en tickets ya cerrados).
+const VISTA_IA = { k: 'ai_mine', label: 'Pendientes de validar', hint: 'Respuestas de la IA que te falta marcar como bien o mal', accent: 'snz', f: { status: 'all', assigned: 'all', reply: 'all', sla: 'all', snoozed: '', ai: 'mine' } }
+
+const BASE_F = { q: '', search_in: 'ficha', ai: '', priority: 'all', category: 'all', label: 'all', channel: 'all', sla: 'all', org: 'all', ...VIEWS[0].f }
 
 /*
  * POSPONER un ticket. Si ya está dormido, enseña hasta cuándo + «Reactivar ahora».
@@ -737,7 +741,7 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
       if (!d || !Array.isArray(d.tickets)) { setErr(true); return }   // 500/no-JSON → error, no lista vacía falsa
       setRows(d.tickets)
       setCanTimes(!!d.can_times)
-      setCounts(d.counts || {})
+      setCounts({ ...(d.counts || {}), ai_mine: d.ai_mine || 0 })
       setPag({ total: d.total ?? 0, pages: d.pages ?? 1 })
       // El servidor recorta si pides una página que ya no existe (p. ej. tras filtrar).
       if (d.page && d.page !== page) setPage(d.page)
@@ -774,9 +778,10 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
   const viewOn = (v) => f.status === v.f.status && f.assigned === v.f.assigned
     && f.reply === v.f.reply && (f.sla || 'all') === (v.f.sla || 'all')
     && (f.snoozed || '') === (v.f.snoozed || '')
+    && (f.ai || '') === (v.f.ai || '')
   //  primero: al salir de la vista de vencidos hay que quitar ese filtro,
   // que las demás vistas no lo mencionan y se quedaría pegado.
-  const applyView = (v) => setF((s) => ({ ...s, sla: 'all', ...v.f }))
+  const applyView = (v) => setF((s) => ({ ...s, sla: 'all', ai: '', ...v.f }))
 
   // --- Vistas guardadas (personales) ---
   // Se parte SIEMPRE de BASE_F y se aplican solo las claves válidas de la vista:
@@ -840,9 +845,13 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
   // Al cambiar de filtro/vista, la selección deja de tener sentido
   useEffect(() => { clearSel() }, [f])
 
+  const avisarSinValidar = (r) => {
+    if (r?.sin_validar?.length) toast(`Sin cambiar por respuestas de la IA sin validar: ${r.sin_validar.join(', ')}`, 'err')
+  }
+
   const bulk = async (payload, okMsg) => {
     const r = await api.bulkTickets([...sel], payload)
-    if (r.ok) { toast(`${okMsg} (${r.affected})`); clearSel(); load() } else toast(r.error || 'Error', 'err')
+    if (r.ok) { toast(`${okMsg} (${r.affected})`); avisarSinValidar(r); clearSel(); load() } else toast(r.error || 'Error', 'err')
   }
 
   // Cambio de estado en lote CON deshacer: guarda el estado previo de cada uno y ofrece
@@ -852,6 +861,8 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
     const r = await api.bulkTickets([...sel], { op: 'status', status })
     if (!r.ok) { toast(r.error || 'Error', 'err'); return }
     clearSel(); load()
+    avisarSinValidar(r)
+    if (!r.affected) return
     toast(`${verbo} (${r.affected})`, 'ok', {
       label: 'Deshacer',
       fn: async () => {
@@ -954,6 +965,7 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
             {[...VIEWS,
               ...(counts.sla_late > 0 ? [VISTA_SLA] : []),
               ...(counts.snoozed > 0 ? [VISTA_SNOOZE] : []),
+              ...(counts.ai_mine > 0 || f.ai === 'mine' ? [VISTA_IA] : []),
             ].map((v) => (
               <button key={v.k} className={`tkv ${viewOn(v) ? 'on' : ''} ${v.accent || ''}`} onClick={() => applyView(v)} title={v.hint}>
                 {v.label}
@@ -1263,6 +1275,9 @@ export default function Tickets({ user, onGo, initialTab = 'tickets', initialTic
                               onChange={(uid) => quickAssign(t, uid)}
                               options={opcionesAsignar(meta?.users, t.assigned_to)} />
                           ) : (t.agent_name || <span className="tk-time">Sin asignar</span>)}
+                          {t.ai_pending > 0 && (
+                            <span className="tk-ia-pend" title={`${t.ai_pending} respuesta(s) de la IA sin validar`}>Pendiente de validación</span>
+                          )}
                         </td>
                         <td>{prChip(t.priority, meta)}</td>
                         <td>
@@ -1598,6 +1613,15 @@ function CuentaAtras({ hasta, onCero, formato }) {
   return formato ? formato(reloj, ms === 0) : reloj
 }
 
+/* Id del último mensaje del cliente si está sin contestar y se le puede responder; si no, null (la IA no se abre sola). */
+function turnoIa(d) {
+  const t = d.ticket
+  if (['resuelto', 'cerrado'].includes(t.status) || t.channel === 'cron') return null
+  if (t.channel === 'whatsapp' && !d.wa?.window_open) return null
+  const ultimo = [...(d.messages || [])].reverse().find((m) => !Number(m.is_internal_note))
+  return ultimo && ultimo.direction === 'in' ? ultimo.id : null
+}
+
 function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }) {
   const toast = useToast()
   const confirm = useConfirm()
@@ -1621,6 +1645,7 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
   const [loadErr, setLoadErr] = useState(false)       // no se pudo cargar el ticket (red/servidor)
   const [masOpen, setMasOpen] = useState(false)       // menú «Más ⋯» de acciones secundarias
   const [urgencia, setUrgencia] = useState(null)       // aviso de urgencia según lo último que escribió el cliente
+  const [validar, setValidar] = useState(null)         // { status?, items } ventana de validación de la IA
   const masRef = useRef(null)
 
   const can = (p) => (user?.permissions || []).includes(p)
@@ -1836,6 +1861,8 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
     const tarde = ['resuelto', 'cerrado'].includes(status) && seFueDePlazo(d?.ticket?.sla)
 
     const r = await api.setTicketStatus(id, status)
+    // Quedan respuestas de la IA sin validar: se abre la ventana y, al terminar, se aplica el cambio.
+    if (r.ai_pending) { setValidar({ status, items: r.ai_pending }); return }
     if (!r.ok) { toast(r.error || 'Error', 'err'); return }
 
     toast('Estado actualizado')
@@ -2547,8 +2574,19 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
               )}
 
               {/* El editor solo en la conversación (no en el historial). */}
+              {view === 'chat' && d.ai_pending?.length > 0 && (
+                <div className="tk-ia-barra">
+                  <Icon.bolt aria-hidden="true" />
+                  <span><b>{d.ai_pending.length === 1 ? '1 respuesta de la IA sin validar' : `${d.ai_pending.length} respuestas de la IA sin validar`}.</b> Hazlo cuando puedas; sin ello no se puede resolver ni cerrar.</span>
+                  <button type="button" className="btn sm" onClick={() => setValidar({ items: d.ai_pending })}>Validar</button>
+                </div>
+              )}
+
               {view === 'chat' && !t.merged_into_id && t.priority !== 'sin_asignar' && !asignadoAOtro && (
                 <Composer
+                  // El cliente espera respuesta (y se le puede contestar): la IA la prepara sola.
+                  aiTurn={turnoIa(d)}
+                  onAiChange={() => { load(true); onChange?.() }}
                   // Remonta al cambiar de ticket (si no, el borrador del anterior se
                   // quedaba en pantalla al saltar sin cerrar el modal) y al «Editar» una
                   // respuesta programada (composerKey).
@@ -2623,6 +2661,16 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
           </>
         )}
       </div>
+
+      {validar && (
+        <AiValidar items={validar.items}
+          accion={validar.status ? (validar.status === 'cerrado'
+            ? { verbo: 'cerrar', boton: 'Cerrar el ticket' }
+            : { verbo: 'resolver', boton: 'Marcar como resuelto' }) : null}
+          onListo={() => { const st = validar.status; setValidar(null); setStatus(st) }}
+          onClose={() => { setValidar(null); load(true); onChange?.() }}
+          onError={(m) => toast(m, 'err')} />
+      )}
 
       {/* Coherencia área↔asignado al asignar/categorizar desde la ficha. */}
       {coh.modales}

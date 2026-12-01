@@ -178,7 +178,8 @@ class AiSuggestionsController extends Controller
             return response()->json(['ok' => false, 'error' => 'Ticket no encontrado'], 404);
         }
         $s = $this->ai->forTicket($ticket, $request->user()->id, $regenerate, $this->estilo($request));
-        return response()->json(['ok' => true, 'enabled' => true, 'suggestion' => $s ? $this->salida($s) : null]);
+        return response()->json(['ok' => true, 'enabled' => true, 'suggestion' => $s ? $this->salida($s) : null,
+            'wa_closed' => ! $s && \App\Services\Ai\ValidacionIa::ventanaCerrada($ticket)]);
     }
 
     /** Igual que suggest, pero cada paso de la IA (hotel, correo, antenas, memoria…) llega al momento, en una línea JSON. */
@@ -206,7 +207,7 @@ class AiSuggestionsController extends Controller
             $this->ai->alPaso($emitir);
             try {
                 $s = $this->ai->forTicket($ticket, $uid, $regen, $estilo);
-                $emitir(['fin' => ['suggestion' => $s ? $this->salida($s) : null]]);
+                $emitir(['fin' => ['suggestion' => $s ? $this->salida($s) : null, 'wa_closed' => ! $s && \App\Services\Ai\ValidacionIa::ventanaCerrada($ticket)]]);
             } catch (\Throwable $e) {
                 report($e);
                 $emitir(['error' => 'No se pudo preparar la sugerencia.']);

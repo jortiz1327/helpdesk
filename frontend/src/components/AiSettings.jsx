@@ -246,7 +246,7 @@ function AiHistorial() {
   useEffect(() => { if (abierto) cargar(filtro, q, 0) }, [abierto, filtro]) // eslint-disable-line react-hooks/exhaustive-deps
   const quien = (x) => x.type === 'review'
     ? `${x.user || 'Alguien'} ${x.status === 'validated' ? 'volvió a usar' : x.status === 'rejected' ? 'retiró' : 'dejó sin usar'} la corrección`
-    : `${x.user || 'Alguien'} valoró ${x.rating === 'up' ? '👍 bien' : '👎 mal'}`
+    : `${x.user || 'Alguien'} valoró ${x.rating === 'up' ? (x.auto ? '👍 bien (se envió sin cambios)' : '👍 bien') : x.rating === 'na' ? '➖ no aplicaba' : '👎 mal'}`
   return (
     <div className="card em-card" style={{ marginTop: 12 }}>
       <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Historial de valoraciones</h3>

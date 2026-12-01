@@ -12,10 +12,10 @@ import { useToast } from '../App.jsx'
  * sobre todo, valorarlo: «Útil», o «Corregir» con lo que debía decir. Esa
  * valoración se guarda y alimenta las siguientes sugerencias.
  * ---------------------------------------------------------------------- */
-const ROTULO = { filtro: 'Filtro', hotel: 'Hotel', correo: 'Correo', correo_mencionado: 'Otro correo', historial: 'Historial', rol: 'Usuario', antenas: 'Antenas', etiqueta: 'Etiqueta', memoria: 'Memoria', busqueda: 'Búsqueda' }
+const ROTULO = { filtro: 'Filtro', hotel: 'Hotel', correo: 'Correo', correo_mencionado: 'Otro correo', historial: 'Historial', decision: 'Decisión', rol: 'Usuario', antenas: 'Antenas', etiqueta: 'Etiqueta', memoria: 'Memoria', busqueda: 'Búsqueda' }
 const TIPO = { manual: 'Manual', ticket: 'Ticket parecido', correccion: 'Corrección', plantilla: 'Plantilla' }
 // Motivos de un 👎 rápido (un clic): deben coincidir con AiSuggestionService::MOTIVOS.
-const MOTIVOS = { tema: 'Se equivocó de tema', dato: 'Faltó un dato o preguntó de más', derivar: 'Debía pasarlo a una persona', responder: 'Podía responder y no lo hizo', inventa: 'Inventó o dio algo incorrecto', tono: 'Tono o redacción' }
+export const MOTIVOS = { tema: 'Se equivocó de tema', dato: 'Faltó un dato o preguntó de más', derivar: 'Debía pasarlo a una persona', responder: 'Podía responder y no lo hizo', inventa: 'Inventó o dio algo incorrecto', tono: 'Tono o redacción' }
 const hora = (iso) => { try { return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) } catch { return '' } }
 
 function Marca({ ok }) {
@@ -71,13 +71,17 @@ function Fila({ p }) {
   )
 }
 
-export default function AiSuggestion({ ticketId, onClose, onInsert }) {
+export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false, onReady, onRated }) {
   const toast = useToast()
   const [s, setS] = useState(null)
   const [vivo, setVivo] = useState([])         // pasos que van llegando
   const [hace, setHace] = useState('')          // lo que está haciendo ahora
   const [cargando, setCargando] = useState(true)
   const [fallo, setFallo] = useState(null)
+  const [waCerrada, setWaCerrada] = useState(false)   // ventana de 24 h cerrada: no se genera nada
+  const panel = useRef(null)
+  const alListo = useRef(onReady)
+  alListo.current = onReady
   const [corrigiendo, setCorrigiendo] = useState(false)
   const [estilo, setEstilo] = useState({})        // longitud y tono elegidos para esta sugerencia
   const [motivando, setMotivando] = useState(false)   // eligiendo el motivo de un 👎 rápido
@@ -99,7 +103,9 @@ export default function AiSuggestion({ ticketId, onClose, onInsert }) {
     setCargando(false); setHace('')
     if (r?.ok === false) { setFallo(r.error || 'No se pudo pedir la sugerencia.'); return }
     setS(r?.suggestion || null)
+    setWaCerrada(!!r?.wa_closed)
     setEstilo(r?.suggestion?.sources?.estilo || {})
+    if (r?.suggestion) alListo.current?.(r.suggestion)
   }
   // Longitud y tono: un botón pulsado de nuevo se quita; cada cambio redacta otra versión (solo cambia la redacción).
   const elegir = (clave, valor) => cargar(true, { ...estilo, [clave]: estilo[clave] === valor ? undefined : valor })
@@ -111,14 +117,16 @@ export default function AiSuggestion({ ticketId, onClose, onInsert }) {
   alCerrar.current = onClose
   const atajo = useRef(null)   // Ctrl/⌘+Intro: guarda la corrección si la estás escribiendo; si no, inserta la respuesta
   useEffect(() => {
-    cierre.current?.focus()
+    if (!auto) cierre.current?.focus()   // al abrirse solo, no le quita el foco a quien está escribiendo
     const h = (e) => {
       if (e.key === 'Escape') alCerrar.current()
-      else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); atajo.current?.() }
+      // Ctrl+Intro solo con el foco DENTRO del panel: en el editor, ese atajo envía la respuesta.
+      else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && panel.current?.contains(document.activeElement)) { e.preventDefault(); atajo.current?.() }
     }
     document.addEventListener('keydown', h)
-    return () => document.removeEventListener('keydown', h)
-  }, [])
+    document.body.classList.add('ai-docked')   // en pantallas anchas el panel convive con el ticket, sin taparlo
+    return () => { document.removeEventListener('keydown', h); document.body.classList.remove('ai-docked') }
+  }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const noSabe = s?.status === 'abstained'
   const dest = s?.sources?.derivar || null   // {categoria, motivo}: a quién debe llevarlo una persona del equipo
@@ -149,7 +157,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert }) {
     setGuardando(true)
     const r = await api.aiRate(s.id, rating, correction, reason ?? s.reason)
     setGuardando(false)
-    if (r?.ok) { setS(r.suggestion); setCorrigiendo(false); setMotivando(false); toast?.(rating === 'up' ? 'Gracias: anotado' : correction ? 'Corrección guardada: la IA la tendrá en cuenta' : 'Anotado: gracias') }
+    if (r?.ok) { setS(r.suggestion); setCorrigiendo(false); setMotivando(false); onRated?.(); toast?.(rating !== 'down' ? 'Gracias: anotado' : correction ? 'Corrección guardada: la IA la tendrá en cuenta' : 'Anotado: gracias') }
     else toast?.(r?.error || 'No se pudo guardar la valoración', 'err')
   }
 
@@ -162,7 +170,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert }) {
   return (
     <>
       <div className="ai-back" onClick={onClose} />
-      <aside className="ai-drawer" role="dialog" aria-modal="false" aria-label="Sugerencia de la IA">
+      <aside ref={panel} className="ai-drawer" role="dialog" aria-modal="false" aria-label="Sugerencia de la IA">
         <header className="ai-dh">
           <div>
             <h2><Icon.bolt aria-hidden="true" /> Sugerencia de la IA</h2>
@@ -190,7 +198,9 @@ export default function AiSuggestion({ ticketId, onClose, onInsert }) {
             </div>
           )}
 
-          {!cargando && !fallo && !s && <p className="ai-vacio">Este ticket aún no tiene un mensaje del cliente al que sugerir respuesta.</p>}
+          {!cargando && !fallo && !s && <p className="ai-vacio">{waCerrada
+            ? 'Han pasado más de 24 h desde su último mensaje y WhatsApp ya no deja contestar desde aquí: no se genera respuesta.'
+            : 'Este ticket aún no tiene un mensaje del cliente al que sugerir respuesta.'}</p>}
 
           {!cargando && !fallo && s && s.status === 'failed' && (
             <div className="ai-soft" role="alert">
@@ -246,7 +256,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert }) {
                 <h3>¿Qué te parece? <a className="ai-sub" href="/formacion-ia.html" target="_blank" rel="noopener">¿Cómo se valora?</a></h3>
                 {s.rating ? (
                   <div className="ai-done">
-                    <p>{s.rating === 'up' ? (noSabe ? 'Anotado: era un caso para una persona.' : 'Valoraste esta sugerencia como útil.') : s.correction ? 'Corrección guardada. Gracias, así aprende.' : `Anotado: ${MOTIVOS[s.reason] || 'no te sirvió'}.`}</p>
+                    <p>{s.rating === 'na' ? 'Anotado: no aplicaba.' : s.rating === 'up' ? (noSabe ? 'Anotado: era un caso para una persona.' : 'Valoraste esta sugerencia como útil.') : s.correction ? 'Corrección guardada. Gracias, así aprende.' : `Anotado: ${MOTIVOS[s.reason] || 'no te sirvió'}.`}</p>
                     {s.rating === 'down' && s.correction ? <q>{s.correction}</q> : null}
                     {s.rating === 'down' && (
                       <div className="ai-act">
@@ -281,6 +291,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert }) {
                   <div className="ai-act">
                     <button className="btn sm" onClick={() => valorar('up')} disabled={guardando}><Icon.check aria-hidden="true" /> {noSabe ? 'Mejor una persona' : 'Útil'}</button>
                     <button className="btn sm" onClick={() => (noSabe ? setCorrigiendo(true) : setMotivando(true))}><Icon.pencil aria-hidden="true" /> {noSabe ? 'Sí sabía' : 'No me sirve'}</button>
+                    {!noSabe && <button className="btn sm ghost" onClick={() => valorar('na')} disabled={guardando} title="No la usaste o no puedes juzgarla">No aplicaba</button>}
                     <button className="btn sm ghost ai-re" onClick={() => cargar(true)}><Icon.refresh aria-hidden="true" /> Otra sugerencia</button>
                   </div>
                 )}

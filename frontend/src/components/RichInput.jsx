@@ -120,12 +120,12 @@ const RichInput = forwardRef(function RichInput({
       area.current.focus()
     },
     // Vuelca HTML tal cual (p. ej. una respuesta efectiva guardada, con su formato).
-    setHtml: (html) => {
+    setHtml: (html, { focus = true } = {}) => {
       if (!area.current) return
       area.current.innerHTML = String(html || '')
       setEmpty(!area.current.textContent.trim() && !area.current.querySelector('img'))
       onChange?.()
-      area.current.focus()
+      if (focus) area.current.focus()
     },
   }))
 

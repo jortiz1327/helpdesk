@@ -12,14 +12,14 @@ const esCorreo = (d) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.trim())
  * En los tickets de correo lleva además los DESTINATARIOS: quien venía en copia en
  * el hilo sigue en la conversación, así que se propone solo y el agente decide.
  */
-export default function Composer({ onSend, disabled = false, disabledHint, to, ccSugerido = [], ticketId = null, cannedVars = null, mentionUsers = null, canSchedule = false, wa = null }) {
+export default function Composer({ onSend, disabled = false, disabledHint, to, ccSugerido = [], ticketId = null, cannedVars = null, mentionUsers = null, canSchedule = false, wa = null, aiTurn = null, onAiChange = null }) {
   const ed = useRef(null)
   const [empty, setEmpty] = useState(true)
   const [sending, setSending] = useState(false)   // envío en curso: bloquea el botón y evita doble envío
   const [mode, setMode] = useState('reply') // 'reply' = al cliente · 'note' = interna · 'ai' = al cliente, con borrador de la IA
   const note = mode === 'note'
-  /* Pestaña «Sugerencia de IA»: solo aparece si el asistente está activo. La IA no gasta
-     nada hasta que se abre la pestaña (se genera bajo demanda, una vez por mensaje). */
+  /* Sugerencia de la IA: si el cliente espera respuesta (aiTurn = id de su último mensaje), el panel se abre solo y el
+     borrador pasa al editor SIN enviarse. Se genera al abrir el ticket, una vez por mensaje del cliente. */
   const [aiOn, setAiOn] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)   // panel lateral de solo lectura
   useEffect(() => {
@@ -28,14 +28,27 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
     api.aiStatus().then((r) => { if (vivo) setAiOn(!!r?.enabled) }).catch(() => {})
     return () => { vivo = false }
   }, [ticketId, disabled])
-  /* La IA escribe el mensaje tal cual en el editor. Si ya hay algo escrito no lo pisa
-     (devuelve false y la caja ofrece «Usar» a mano). */
-  const ponerSugerencia = (texto, auto = false) => {
-    if (auto && ed.current && !ed.current.isEmpty()) return false
+  const [borradorIa, setBorradorIa] = useState(false)   // lo que hay en el editor salió de la IA: avisar de revisarlo
+  const pegado = useRef('')                             // el HTML tal como quedó al pegarlo (para saber si se ha tocado)
+  /* La IA escribe el mensaje tal cual en el editor. */
+  const ponerSugerencia = (texto, focus = true) => {
     const html = String(texto).split(/\n{2,}/).map((p) => '<p>' + p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>') + '</p>').join('')
-    ed.current?.setHtml(html); setEmpty(false)
+    ed.current?.setHtml(html, { focus }); setEmpty(false)
+    pegado.current = ed.current?.getHtml() || ''
+    setBorradorIa(true)
     return true
   }
+  /* Pegado automático al llegar la sugerencia. Nunca pisa algo escrito por la persona (solo un borrador de la IA sin tocar),
+     ni en nota interna, ni si la IA no se atreve o dice que hay que derivarlo. */
+  const alLlegar = (s) => {
+    onAiChange?.()
+    if (!aiTurn || mode === 'note' || bloqueadoRef.current || !ed.current) return
+    if (s.status !== 'ready' || s.rating || s.sources?.derivar || !s.body) return
+    if (!ed.current.isEmpty() && ed.current.getHtml() !== pegado.current) return
+    ponerSugerencia(s.body, false)   // llega sola: no le quita el foco a nadie
+  }
+  const bloqueadoRef = useRef(false)
+  useEffect(() => { if (aiOn && aiTurn && !bloqueadoRef.current) setAiOpen(true) }, [aiOn, aiTurn])
   /* Un clic desde el panel: pasa la sugerencia al editor de respuesta (no la envía). Si ya hay texto, pide confirmación antes de pisarlo. */
   const insertarSugerencia = (texto) => {
     if (ed.current && !ed.current.isEmpty() && !window.confirm('Ya hay texto escrito en la respuesta. ¿Sustituirlo por la sugerencia?')) return false
@@ -49,6 +62,7 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
   const waCierra = wa?.window_open && wa.window_closes ? new Date(wa.window_closes) : null
   const waPocoMargen = waCierra && waCierra - Date.now() < 3 * 3600 * 1000
   const bloqueado = disabled || waCerrada
+  bloqueadoRef.current = disabled || (!!wa && !wa.window_open)
   // Programar envío (solo respuesta por correo): menú del botón partido.
   const [schedOpen, setSchedOpen] = useState(false)
   const [schedCustom, setSchedCustom] = useState(false)
@@ -111,6 +125,8 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
     if (!ok) return
     ed.current.reset()
     setEmpty(true)
+    setBorradorIa(false)
+    pegado.current = ''
     setBcc([])   // el Cco no se arrastra al siguiente mensaje; el Cc sí (sigue el hilo)
     setSchedOpen(false); setSchedCustom(false); setSchedWhen('')
     if (draftKey) localStorage.removeItem(draftKey)   // enviado: fuera el borrador
@@ -129,24 +145,27 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
       const saved = JSON.parse(localStorage.getItem(draftKey) || 'null')
       if (saved?.html) {
         setMode(saved.note ? 'note' : 'reply')
-        ed.current?.setHtml(saved.html)   // el hijo ya montó: el ref está listo
+        ed.current?.setHtml(saved.html, { focus: !saved.ia })   // el hijo ya montó: el ref está listo
         setEmpty(false)
+        if (saved.ia) { pegado.current = saved.ia; setBorradorIa(true) }
       }
     } catch { /* borrador corrupto: se ignora */ }
   }, [draftKey])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const guardarBorrador = () => {
     setEmpty(ed.current.isEmpty())
+    if (ed.current.isEmpty()) { setBorradorIa(false); pegado.current = '' }
     if (!draftKey) return
     clearTimeout(draftTimer.current)
     draftTimer.current = setTimeout(() => {
       if (ed.current?.isEmpty()) localStorage.removeItem(draftKey)
-      else localStorage.setItem(draftKey, JSON.stringify({ html: ed.current.getHtml(), note }))
+      else localStorage.setItem(draftKey, JSON.stringify({ html: ed.current.getHtml(), note, ia: pegado.current }))
     }, 400)
   }
 
   return (
     <div className={`cmp-wrap ${note ? 'note-mode' : ''}`} onKeyDown={(e) => {
+      if (e.target.closest?.('.ai-drawer')) return   // el panel de la IA vive aquí dentro: sus teclas no envían nada
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !bloqueado && !empty && !sending) send()
     }}>
       {/* Conmutador: responder al cliente vs nota interna (solo la ven los agentes) */}
@@ -163,7 +182,8 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
           </button>
         )}
       </div>
-      {aiOpen && ticketId && <AiSuggestion ticketId={ticketId} onClose={() => setAiOpen(false)} onInsert={insertarSugerencia} />}
+      {aiOpen && ticketId && <AiSuggestion key={aiTurn || 'manual'} auto={!!aiTurn} ticketId={ticketId} onClose={() => setAiOpen(false)}
+        onInsert={insertarSugerencia} onReady={alLlegar} onRated={onAiChange} />}
       {/* Destinatarios: solo al responder (una nota interna no se envía a nadie). */}
       {!note && to && (
         <div className="cmp-dest">
@@ -192,6 +212,10 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
           <Icon.clock />
           <span><b>Solo puedes escribirle desde el móvil.</b> Han pasado más de 24 h desde su último mensaje y WhatsApp ya no deja contestar desde el Helpdesk. Lo que le envíes desde el móvil aparecerá aquí como «Desde el móvil». Aquí sí puedes dejar una nota interna.</span>
         </div>
+      )}
+
+      {borradorIa && !note && !bloqueado && (
+        <div className="cmp-ia-aviso"><Icon.bolt aria-hidden="true" /> <b>Borrador de la IA.</b> Revísalo antes de enviar: todavía no se ha enviado nada.</div>
       )}
 
       {/* canned = activa el menú «/» de respuestas predefinidas */}
