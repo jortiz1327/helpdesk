@@ -32,7 +32,7 @@ class AiSuggestionsTest extends TestCase
         parent::setUp();
         $this->fake = new FakeAi();
         $this->app->instance(AiProvider::class, $this->fake);
-        $this->cat = DB::table('ticket_categories')->insertGetId(['key' => 'a', 'name' => 'Etiquetas', 'color' => '#888', 'position' => 1, 'active' => 1]);
+        $this->cat = DB::table('ticket_categories')->insertGetId(['key' => 'a', 'name' => 'Soporte', 'color' => '#888', 'position' => 1, 'active' => 1]);
         $this->cid = DB::table('contacts')->insertGetId(['name' => 'Marta', 'email' => 'm@x.com']);
     }
 

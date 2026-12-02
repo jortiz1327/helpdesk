@@ -29,7 +29,7 @@ class AiValidacionTest extends TestCase
         $this->fake = new FakeAi();
         $this->app->instance(AiProvider::class, $this->fake);
         Setting::put('ai_suggestions_enabled', '1');
-        $this->cat = DB::table('ticket_categories')->insertGetId(['key' => 'a', 'name' => 'Etiquetas', 'color' => '#888', 'position' => 1, 'active' => 1]);
+        $this->cat = DB::table('ticket_categories')->insertGetId(['key' => 'a', 'name' => 'Soporte', 'color' => '#888', 'position' => 1, 'active' => 1]);
         $this->cid = DB::table('contacts')->insertGetId(['name' => 'Marta', 'email' => 'm@x.com', 'wa_id' => '34600111222']);
         $this->seed(\Database\Seeders\RolesPermissionsSeeder::class);
         $u = User::create(['name' => 'Ana', 'email' => 'ana@x.com', 'password' => bcrypt('x')]);
@@ -257,5 +257,59 @@ class AiValidacionTest extends TestCase
         $id = $this->sugerir($tk);
         $this->assertSame(2, $this->fake->llamadas);
         $this->assertSame('abstained', DB::table('ai_suggestions')->where('id', $id)->value('status'));
+    }
+
+    private function otraCategoria(): int
+    {
+        return DB::table('ticket_categories')->insertGetId(['key' => 'g', 'name' => 'Garantías', 'color' => '#888', 'position' => 2, 'active' => 1]);
+    }
+
+    public function test_fuera_de_soporte_la_ia_no_se_usa_ni_se_pide_validar(): void
+    {
+        $otra = $this->otraCategoria();
+        $tk = $this->ticket();
+        DB::table('tickets')->where('id', $tk)->update(['category_id' => $otra]);
+        DB::table('user_ticket_categories')->insert(['user_id' => $this->uid, 'category_id' => $otra]);
+        $this->assertNull($this->sugerir($tk));
+        $this->assertSame(0, $this->fake->llamadas);
+        $this->assertFalse($this->api()->getJson("/api/tickets.php?action=detail&id=$tk")->assertOk()->json('ai_soporte'));
+
+        // Sin categoría tampoco: solo Soporte.
+        DB::table('tickets')->where('id', $tk)->update(['category_id' => null]);
+        $this->assertNull($this->sugerir($tk));
+        $this->assertSame(0, $this->fake->llamadas);
+    }
+
+    public function test_pendientes_de_un_ticket_que_ya_no_es_soporte_no_bloquean(): void
+    {
+        $tk = $this->ticket();
+        $this->sugerir($tk);
+        $this->assertCount(1, ValidacionIa::pendientes($tk));
+        DB::table('tickets')->where('id', $tk)->update(['category_id' => $this->otraCategoria()]);   // antiguas, de antes de la norma
+        $this->assertSame([], ValidacionIa::pendientes($tk));
+        $this->estado($tk)->assertOk();
+    }
+
+    public function test_pasar_de_soporte_a_otra_categoria_exige_validar_todo(): void
+    {
+        $otra = $this->otraCategoria();
+        $tk = $this->ticket();
+        $id = $this->sugerir($tk);
+        $r = $this->api()->postJson('/api/tickets.php?action=category', ['id' => $tk, 'category_id' => $otra])->assertStatus(422);
+        $this->assertSame($id, $r->json('ai_pending.0.id'));
+        $this->assertSame($this->cat, (int) DB::table('tickets')->where('id', $tk)->value('category_id'));
+
+        // Quitar la categoría también es salir de Soporte.
+        $this->api()->postJson('/api/tickets.php?action=category', ['id' => $tk, 'category_id' => null])->assertStatus(422);
+
+        // En lote: no cambia y se avisa.
+        $b = $this->api()->postJson('/api/tickets.php?action=bulk', ['ids' => [$tk], 'op' => 'category', 'category_id' => $otra])->assertOk();
+        $this->assertSame(0, $b->json('affected'));
+        $this->assertCount(1, $b->json('sin_validar'));
+
+        // Validada la respuesta, ya se puede.
+        $this->api()->postJson('/api/ai_suggestions.php?action=rate', ['id' => $id, 'rating' => 'up'])->assertOk();
+        $this->api()->postJson('/api/tickets.php?action=category', ['id' => $tk, 'category_id' => $otra])->assertOk();
+        $this->assertSame($otra, (int) DB::table('tickets')->where('id', $tk)->value('category_id'));
     }
 }

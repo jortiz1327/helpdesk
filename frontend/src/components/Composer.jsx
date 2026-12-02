@@ -12,7 +12,7 @@ const esCorreo = (d) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.trim())
  * En los tickets de correo lleva además los DESTINATARIOS: quien venía en copia en
  * el hilo sigue en la conversación, así que se propone solo y el agente decide.
  */
-export default function Composer({ onSend, disabled = false, disabledHint, to, ccSugerido = [], ticketId = null, cannedVars = null, mentionUsers = null, canSchedule = false, wa = null, aiTurn = null, onAiChange = null, aiOff = false }) {
+export default function Composer({ onSend, disabled = false, disabledHint, to, ccSugerido = [], ticketId = null, cannedVars = null, mentionUsers = null, canSchedule = false, wa = null, aiTurn = null, onAiChange = null, aiOff = false, aiSoporte = true }) {
   const ed = useRef(null)
   const [empty, setEmpty] = useState(true)
   const [sending, setSending] = useState(false)   // envío en curso: bloquea el botón y evita doble envío
@@ -20,7 +20,8 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
   const note = mode === 'note'
   /* Sugerencia de la IA: si el cliente espera respuesta (aiTurn = id de su último mensaje), el panel se abre solo y el
      borrador pasa al editor SIN enviarse. Se genera al abrir el ticket, una vez por mensaje del cliente. */
-  const [aiOn, setAiOn] = useState(false)
+  const [aiOnBase, setAiOn] = useState(false)
+  const aiOn = aiOnBase && aiSoporte   // la IA solo existe en tickets de Soporte
   const [aiOpen, setAiOpen] = useState(false)   // panel lateral de solo lectura
   useEffect(() => {
     if (!ticketId || disabled) return

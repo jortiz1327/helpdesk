@@ -20,11 +20,39 @@ class ValidacionIa
         return Setting::get('ai_suggestions_enabled', '0') === '1';
     }
 
-    /** Sugerencias sin validar (las de tickets fusionados no cuentan). Alias de la tabla: a; del ticket: tp. */
+    /** Id de la categoría «Soporte»: la IA solo trabaja en ella. null si no existe (entonces no hay IA en ningún ticket). */
+    public static function categoriaSoporte(): ?int
+    {
+        $v = DB::table('ticket_categories')->whereRaw('LOWER(TRIM(name)) = ?', ['soporte'])->value('id');
+        return $v ? (int) $v : null;
+    }
+
+    /** ¿El ticket es de Soporte? Fuera de esa categoría la IA no redacta ni se pide validar nada. */
+    public static function esSoporte(int $ticketId): bool
+    {
+        $soporte = self::categoriaSoporte();
+        return $soporte !== null && (int) DB::table('tickets')->where('id', $ticketId)->value('category_id') === $soporte;
+    }
+
+    /** Sugerencias sin validar (las de tickets fusionados o fuera de Soporte no cuentan). Alias de la tabla: a; del ticket: tp. */
     public static function consulta(): Builder
     {
         return DB::table('ai_suggestions as a')->join('tickets as tp', 'tp.id', '=', 'a.ticket_id')
-            ->where('a.needs_validation', true)->whereNull('a.rating')->whereNull('tp.merged_into_id');
+            ->where('a.needs_validation', true)->whereNull('a.rating')->whereNull('tp.merged_into_id')
+            ->whereIn('tp.category_id', fn ($s) => $s->select('id')->from('ticket_categories')->whereRaw('LOWER(TRIM(name)) = ?', ['soporte']));
+    }
+
+    /**
+     * Pasar un ticket de Soporte a otra categoría exige haber validado todo lo de la IA. Devuelve las pendientes que
+     * lo impiden (vacío = se puede). Quitar la categoría también cuenta como salir de Soporte.
+     */
+    public static function pendientesAlSalirDeSoporte(int $ticketId, ?int $nuevaCategoria): array
+    {
+        $soporte = self::categoriaSoporte();
+        if ($soporte === null || $nuevaCategoria === $soporte || ! self::esSoporte($ticketId)) {
+            return [];
+        }
+        return self::pendientes($ticketId);
     }
 
     /** Las pendientes de un ticket, de la más antigua a la más nueva, con el mensaje del cliente al que contestaban. */
@@ -71,7 +99,7 @@ class ValidacionIa
     {
         $s = DB::table('ai_suggestions as a')->join('tickets as t', 't.id', '=', 'a.ticket_id')
             ->where('a.id', $suggestionId)->first(['a.id', 'a.ticket_id', 'a.status', 'a.body', 't.channel']);
-        if (! $s || $s->status !== 'ready' || trim((string) $s->body) === '' || $s->channel === 'cron') {
+        if (! $s || $s->status !== 'ready' || trim((string) $s->body) === '' || $s->channel === 'cron' || ! self::esSoporte((int) $s->ticket_id)) {
             return;
         }
         DB::table('ai_suggestions')->where('id', $s->id)->update(['needs_validation' => true]);

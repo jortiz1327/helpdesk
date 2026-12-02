@@ -309,8 +309,8 @@ class AiSuggestionService
      */
     public function forTicket(int $ticketId, ?int $userId = null, bool $regenerate = false, array $estilo = []): ?object
     {
-        if (DB::table('tickets')->where('id', $ticketId)->value('ai_off')) {
-            return null;
+        if (DB::table('tickets')->where('id', $ticketId)->value('ai_off') || ! ValidacionIa::esSoporte($ticketId)) {
+            return null;   // apagada en este ticket, o el ticket no es de Soporte: la IA solo trabaja ahí
         }
         $ult = DB::table('messages')->where('ticket_id', $ticketId)->where('direction', 'in')
             ->where('is_internal_note', 0)->orderByDesc('id')->first(['id', 'body']);

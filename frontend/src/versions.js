@@ -2,8 +2,21 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.7.2";
+export const APP_VERSION = "1.7.3";
 export const VERSIONS = [
+    {
+        version: "1.7.3",
+        date: "2 dic 2026",
+        resumen: "La IA solo trabaja en Soporte y, si el equipo ya está contestando, sigue la conversación.",
+        mejoras: [
+            "La IA solo se usa en tickets de Soporte. En otras categorías no aparece ni se pide validar.",
+            "Para pasar un ticket de Soporte a otra categoría hay que validar antes sus respuestas de IA.",
+            "Si el equipo ya contestó en el ticket, la IA redacta el siguiente mensaje en vez de volver a pedir datos o anunciar que deriva.",
+        ],
+        arreglos: [
+            "Una tienda o comercio se reconocía mal si lo dijo en un mensaje anterior.",
+        ],
+    },
     {
         version: "1.7.2",
         date: "1 dic 2026",

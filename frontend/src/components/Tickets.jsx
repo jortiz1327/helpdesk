@@ -1616,7 +1616,7 @@ function CuentaAtras({ hasta, onCero, formato }) {
 /* Id del último mensaje del cliente si está sin contestar y se le puede responder; si no, null (la IA no se abre sola). */
 function turnoIa(d) {
   const t = d.ticket
-  if (d.ai_off || ['resuelto', 'cerrado'].includes(t.status) || t.channel === 'cron') return null
+  if (d.ai_off || d.ai_soporte === false || ['resuelto', 'cerrado'].includes(t.status) || t.channel === 'cron') return null
   if (t.channel === 'whatsapp' && !d.wa?.window_open) return null
   const ultimo = [...(d.messages || [])].reverse().find((m) => !Number(m.is_internal_note))
   return ultimo && ultimo.direction === 'in' ? ultimo.id : null
@@ -1886,6 +1886,8 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
   }
   const cambiarCategoria = async (category_id) => {
     const r = await api.setTicketCategory(id, category_id || null)
+    // Sale de Soporte con respuestas de la IA sin validar: se abren y, al terminar, se aplica el cambio.
+    if (r.ai_pending) { setValidar({ categoria: category_id || '', items: r.ai_pending }); return }
     if (r.ok) {
       toast('Categoría actualizada'); load(); onChange?.()
       if (category_id && can('tickets.assign')) coh.trasCategoria(id, category_id, d?.ticket?.assigned_to)
@@ -2587,6 +2589,7 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
                   // El cliente espera respuesta (y se le puede contestar): la IA la prepara sola.
                   aiTurn={turnoIa(d)}
                   aiOff={!!d.ai_off}
+                  aiSoporte={d.ai_soporte !== false}
                   onAiChange={() => { load(true); onChange?.() }}
                   // Remonta al cambiar de ticket (si no, el borrador del anterior se
                   // quedaba en pantalla al saltar sin cerrar el modal) y al «Editar» una
@@ -2665,10 +2668,11 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
 
       {validar && (
         <AiValidar items={validar.items}
-          accion={validar.status ? (validar.status === 'cerrado'
-            ? { verbo: 'cerrar', boton: 'Cerrar el ticket' }
-            : { verbo: 'resolver', boton: 'Marcar como resuelto' }) : null}
-          onListo={() => { const st = validar.status; setValidar(null); setStatus(st) }}
+          accion={validar.categoria !== undefined ? { verbo: 'cambiar de categoría', boton: 'Cambiar de categoría' }
+            : validar.status ? (validar.status === 'cerrado'
+              ? { verbo: 'cerrar', boton: 'Cerrar el ticket' }
+              : { verbo: 'resolver', boton: 'Marcar como resuelto' }) : null}
+          onListo={() => { const v = validar; setValidar(null); if (v.categoria !== undefined) cambiarCategoria(v.categoria); else setStatus(v.status) }}
           onClose={() => { setValidar(null); load(true); onChange?.() }}
           onError={(m) => toast(m, 'err')} />
       )}

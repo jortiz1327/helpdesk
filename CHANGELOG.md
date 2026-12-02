@@ -3,6 +3,18 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.3] — 2026-12-02
+
+### Mejoras
+
+- IA: solo se usa en tickets de la categoría Soporte. Fuera de ella (o sin categoría) no se genera nada, no aparece el panel y no se pide validar.
+- IA: pasar un ticket de Soporte a otra categoría exige validar antes todas sus respuestas de IA (también en lote).
+- IA: si el equipo ya está contestando en el ticket, la IA continúa la conversación en vez de volver a pedir datos o anunciar la derivación. Lee hasta 40 mensajes del hilo. Si solo sabe derivar, lo reintenta una vez y, si no, no propone nada.
+
+### Arreglos
+
+- IA: la tienda o comercio se reconocía mal en mensajes anteriores (se leía un campo inexistente).
+
 ## [1.7.2] — 2026-12-01
 
 ### Mejoras

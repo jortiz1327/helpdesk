@@ -1120,6 +1120,7 @@ class TicketsController extends Controller
             'wa' => $t->channel === 'whatsapp' ? $this->waContexto($t, $me) : null,
             'ai_pending' => \App\Services\Ai\ValidacionIa::pendientes((int) $t->id),
             'ai_off' => (bool) DB::table('tickets')->where('id', $t->id)->value('ai_off'),
+            'ai_soporte' => \App\Services\Ai\ValidacionIa::esSoporte((int) $t->id),
         ]);
     }
 
@@ -1792,6 +1793,11 @@ class TicketsController extends Controller
             return response()->json(['ok' => false, 'error' => 'Categoría no válida'], 400);
         }
 
+        // De Soporte a otra categoría: primero se valida todo lo que la IA contestó en el ticket.
+        if ($pendientes = \App\Services\Ai\ValidacionIa::pendientesAlSalirDeSoporte($id, $catId)) {
+            return response()->json(['ok' => false, 'ai_pending' => $pendientes,
+                'error' => 'Antes de pasar el ticket a otra categoría, valida las respuestas de la IA'], 422);
+        }
         $this->tickets->setCategory($id, $catId, (int) $me->id);
         return response()->json(['ok' => true]);
     }
@@ -2136,6 +2142,7 @@ class TicketsController extends Controller
                 return response()->json(['ok' => false, 'error' => 'Categoría no válida'], 400);
             }
             foreach ($visible as $tid) {
+                if (\App\Services\Ai\ValidacionIa::pendientesAlSalirDeSoporte((int) $tid, $catId)) { $sinValidar[] = (int) $tid; continue; }
                 $this->tickets->setCategory($tid, $catId, (int) $me->id);
                 $n++;
             }

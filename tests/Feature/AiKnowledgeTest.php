@@ -46,11 +46,17 @@ class AiKnowledgeTest extends TestCase
 
     private int $uid;
 
+    private function soporte(): int
+    {
+        return (int) (DB::table('ticket_categories')->where('name', 'Soporte')->value('id')
+            ?: DB::table('ticket_categories')->insertGetId(['key' => 'sop', 'name' => 'Soporte', 'color' => '#888', 'position' => 1, 'active' => 1]));
+    }
+
     private function ticket(string $estado, string $asunto, string $pregunta, ?string $respuesta, bool $conNota = false): int
     {
         $id = DB::table('tickets')->insertGetId([
             'code' => 'TK-' . uniqid(), 'subject' => $asunto, 'status' => $estado, 'priority' => 'media', 'channel' => 'email',
-            'contact_id' => $this->cid, 'opened_at' => now(), 'last_message_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            'contact_id' => $this->cid, 'category_id' => $this->soporte(), 'opened_at' => now(), 'last_message_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
         $m = fn ($dir, $body, $nota = 0, $autor = null) => DB::table('messages')->insert(['contact_id' => $this->cid, 'wa_id' => '', 'ticket_id' => $id,
             'direction' => $dir, 'body' => $body, 'is_internal_note' => $nota, 'author_user_id' => $autor, 'created_at' => now()]);
