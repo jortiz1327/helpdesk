@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.4] — 2026-12-09
+
+### Arreglos
+
+- Tickets: los correos que llegan en texto plano respetan los saltos de línea, juntan los cortes automáticos dentro de un párrafo y pliegan el mensaje citado («Mostrar el mensaje citado»). Sin migraciones.
+
 ## [1.7.3] — 2026-12-02
 
 ### Mejoras
