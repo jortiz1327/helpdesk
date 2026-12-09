@@ -192,6 +192,52 @@ function waTexto(s) {
   })
 }
 
+/*
+ * Correo en TEXTO PLANO (respuestas desde el móvil, Gmail en texto, etc.): se respetan los saltos de línea, se
+ * deshacen los cortes automáticos a ~72 columnas dentro de un párrafo (listas y líneas sangradas se dejan tal cual)
+ * y el texto citado del correo anterior («On … wrote:» / «El … escribió:» y las líneas «> ») queda plegado.
+ */
+const CITA_CABECERA = /^(?:On|El|Le|Am)\s[\s\S]{0,300}?(?:wrote|escribió|a écrit|schrieb)\s*:\s*$/m
+function partirCorreo(texto) {
+  const s = String(texto).replace(/\r\n?/g, '\n')
+  let corte = -1
+  const cab = s.match(CITA_CABECERA)
+  if (cab) corte = cab.index
+  const q = s.match(/(?:^|\n)>[^\n]*(?:\n(?:>[^\n]*|\s*))*\s*$/)   // bloque «> …» hasta el final
+  if (q && (corte < 0 || q.index < corte)) corte = q.index
+  // «-----Original Message-----» / «-----Mensaje original-----» (Outlook en texto)
+  const ol = s.search(/^-{2,}\s*(?:Original Message|Mensaje original)\s*-{2,}/mi)
+  if (ol >= 0 && (corte < 0 || ol < corte)) corte = ol
+  if (corte <= 0) return [s.trim(), '']
+  return [s.slice(0, corte).trim(), s.slice(corte).trim()]
+}
+function unirCortes(texto) {
+  return texto.split(/\n{2,}/).map((p) => {
+    const l = p.split('\n')
+    let out = l[0]
+    for (let i = 1; i < l.length; i++) {
+      const prev = l[i - 1], cur = l[i]
+      const esLista = /^\s|^(?:\d+[.)]|[-*•·])\s/.test(cur)
+      out += (!esLista && prev.length >= 55 && prev.length <= 80 && cur.trim() !== '') ? ' ' + cur : '\n' + cur
+    }
+    return out
+  }).join('\n\n')
+}
+function correoTexto(body) {
+  const [principal, cita] = partirCorreo(body)
+  return (
+    <>
+      <div className="b-txt">{unirCortes(principal) || cita}</div>
+      {principal && cita && (
+        <details className="b-cita">
+          <summary>Mostrar el mensaje citado</summary>
+          <div className="b-txt">{cita}</div>
+        </details>
+      )}
+    </>
+  )
+}
+
 // Multimedia de WhatsApp que llegó SIN archivo (historial del móvil): qué era y su icono.
 const SIN_ARCHIVO = {
   image: { label: 'Foto', icon: 'image' }, video: { label: 'Vídeo', icon: 'video' },
@@ -2421,7 +2467,7 @@ function TicketModal({ id, meta, user, onClose, onChange, onOpenTicket, onCode }
                           : Number(m.is_html)
                             ? <div className={`b-html${m.channel === 'email' ? ' b-email' : ''}`} dangerouslySetInnerHTML={{ __html: m.body }} />
                             : m.body
-                              ? (esWa ? waTexto(m.body) : m.body)
+                              ? (esWa ? waTexto(m.body) : m.channel === 'email' ? correoTexto(m.body) : m.body)
                               : (!m.media_url && !sinArchivo && !(m.attachments || []).length && <i>[{m.type}]</i>)}
 
                         {m.edited_from != null && (

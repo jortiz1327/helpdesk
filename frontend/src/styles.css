@@ -4804,3 +4804,11 @@ label:has(> .input) { display: grid; gap: 7px; font-size: 12.5px; font-weight: 6
 .cmp-ia-off { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; user-select: none; }
 .cmp-ia-off input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
 @media (pointer: coarse) { .cmp-ia-off { min-height: 44px; } }
+
+/* Correo en texto plano: saltos de línea respetados y el mensaje citado plegado. */
+.tk-bub .b-txt { white-space: pre-wrap; }
+.tk-bub .b-cita { margin-top: 8px; color: var(--ink-3); font-size: 12.5px; }
+.tk-bub .b-cita > summary { cursor: pointer; width: fit-content; list-style: none; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line, rgba(127,127,127,.3)); }
+.tk-bub .b-cita > summary::-webkit-details-marker { display: none; }
+.tk-bub .b-cita[open] > summary { margin-bottom: 6px; }
+.tk-bub .b-cita .b-txt { border-left: 2px solid var(--line, rgba(127,127,127,.3)); padding-left: 10px; }
