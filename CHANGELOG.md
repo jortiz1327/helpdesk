@@ -7,6 +7,7 @@ cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
 ### Arreglos
 
+- IA: un fallo de la aplicación (error con foto, pantalla que no carga, logo antes de hora en varios buffets) ya no se achaca a permisos o ajustes, y las bajas del servicio no se explican: las dos pasan al equipo.
 - IA: las reglas decían que el hotel puede crear servicios; crearlos o eliminarlos lo hace el equipo (el hotel solo los activa y edita). Corregido en reglas y guía. La evaluación de casos (solo local) trata los seguimientos como producción: si ya contestó el equipo, no se pide hotel ni correo. Tras desplegar: `php artisan ai:indexar --solo=manuales`. Sin migraciones.
 
 ## [1.7.9] — 2026-12-21

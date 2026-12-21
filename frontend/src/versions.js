@@ -11,6 +11,7 @@ export const VERSIONS = [
         mejoras: [],
         arreglos: [
             "Crear o eliminar un servicio (snack, merienda…): la IA dice que lo hace nuestro equipo. El hotel solo los activa y cambia sus horarios.",
+            "Si el cliente manda un error de la aplicación o quiere darse de baja, la IA lo deja para el equipo en vez de explicarle ajustes.",
         ],
     },
     {
