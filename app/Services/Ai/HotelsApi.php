@@ -57,7 +57,7 @@ class HotelsApi
             }
             $d = $r->json('data');
             $seg = microtime(true) - $t0;
-            $sinApp = is_array($d) && ! empty($d['apps_sin_respuesta']);
+            $sinApp = is_array($d) && self::appsCaidas($d);   // las apps especiales nunca contestan: no es una incidencia
             ApiMonitor::registrar('adminhoteles', $op, $seg, true, $sinApp ? 'una app del panel no respondió' : null);
             if ($sinApp || $seg > self::LENTA) {
                 $this->anotar($ruta, $seg, $sinApp ? 'una app del panel no respondió' : 'lenta');
@@ -158,7 +158,9 @@ class HotelsApi
      *  · incompleto    no se pudo comprobar del todo (el panel no contesta o alguna app no respondió):
      *                  NO se puede afirmar que el correo no pertenece al hotel
      *
-     * @return array{estado:string, sitios:array<int, array{buffet_id:string, buffet:string, hotel:string}>}
+     * Con «incompleto», `solo_especiales` = true si las únicas apps que faltan son las que nunca contestan (APPS_SIN_API).
+     *
+     * @return array{estado:string, sitios:array<int, array{buffet_id:string, buffet:string, hotel:string}>, solo_especiales?:bool}
      */
     public function verificar(?string $email): array
     {
@@ -185,7 +187,7 @@ class HotelsApi
         // comprobar su correo» cuando sí figura. Si el panel mismo no contesta (null, tras el tiempo máximo) NO se reintenta: sería
         // esperar otra vez lo mismo con el agente mirando.
         $queda = self::ESPERA_CORREO - (microtime(true) - $inicio) - 0.7;
-        if ($d !== null && empty($d['encontrado']) && ((array) ($d['apps_sin_respuesta'] ?? [])) && $queda >= 2) {
+        if ($d !== null && empty($d['encontrado']) && self::appsCaidas($d) && $queda >= 2) {
             usleep(700000);
             $d2 = $this->get('/api/support/v1/users/lookup', ['email' => $email], $queda);
             if ($d2 !== null) {
@@ -202,7 +204,11 @@ class HotelsApi
             }
             return $r;
         }
-        return ['estado' => ((array) ($d['apps_sin_respuesta'] ?? [])) ? 'incompleto' : 'no_encontrado', 'sitios' => []];
+        if (empty($d['apps_sin_respuesta'])) {
+            return ['estado' => 'no_encontrado', 'sitios' => []];
+        }
+        // Solo faltan las apps especiales: sigue «incompleto» (podría ser de uno de esos hoteles), pero no es un fallo del panel.
+        return ['estado' => 'incompleto', 'sitios' => []] + (self::appsCaidas($d) ? [] : ['solo_especiales' => true]);
     }
 
     /**
@@ -359,6 +365,13 @@ class HotelsApi
 
     /** Apps de AdminHoteles que no están en la API de soporte (tienen cosas distintas): sus usuarios no se pueden verificar y se derivan. */
     public const APPS_SIN_API = ['contenedor-firabarcelona', 'contenedor-hoteles03', 'contenedor-poseidon', 'lavaka'];
+
+    /** Apps que debían contestar y no lo han hecho (sin contar las especiales, que nunca contestan). */
+    private static function appsCaidas(array $d): array
+    {
+        return array_values(array_filter((array) ($d['apps_sin_respuesta'] ?? []),
+            fn ($a) => ! in_array(mb_strtolower((string) (is_array($a) ? ($a['app'] ?? '') : $a)), self::APPS_SIN_API, true)));
+    }
 
     /** ¿Alguno de estos hoteles (resultado de buscarHoteles) es de una app sin API de soporte? */
     public static function sinApi(array $hoteles): bool

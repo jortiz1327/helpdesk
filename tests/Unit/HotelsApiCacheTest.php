@@ -142,4 +142,27 @@ class HotelsApiCacheTest extends TestCase
         $api->verificar('x@y.es');
         $this->assertSame('mal', HotelsApi::estadoPanel()['nivel']);
     }
+
+    public function test_las_apps_especiales_que_nunca_contestan_no_cuentan_como_fallo(): void
+    {
+        config(['ai.support.url' => 'https://panel.example.com', 'ai.support.key' => 'K']);
+        Cache::flush();
+        $faltan = [['app' => 'contenedor-poseidon', 'motivo' => 'sin_respuesta'], ['app' => 'contenedor-hoteles03', 'motivo' => 'sin_respuesta']];
+        Http::fake(['panel.example.com/*' => function () use (&$faltan) {
+            return Http::response(['success' => true, 'data' => ['encontrado' => false, 'coincidencias' => [], 'apps_sin_respuesta' => $faltan]]);
+        }]);
+        $r = app(HotelsApi::class)->verificar('x@hotel.com');
+        $this->assertSame('incompleto', $r['estado']);      // podría ser de uno de esos hoteles: no se afirma que no figura
+        $this->assertTrue($r['solo_especiales']);
+        Http::assertSentCount(1);                           // no se repite la consulta
+        $this->assertSame('ok', HotelsApi::estadoPanel()['nivel']);
+
+        // Si además falta una app normal, sí es una incidencia y se reintenta.
+        $faltan[] = ['app' => 'luna', 'motivo' => 'sin_respuesta'];
+        $r = app(HotelsApi::class)->verificar('x@hotel.com');
+        $this->assertSame('incompleto', $r['estado']);
+        $this->assertArrayNotHasKey('solo_especiales', $r);
+        Http::assertSentCount(3);
+        $this->assertNotSame('ok', HotelsApi::estadoPanel()['nivel']);
+    }
 }

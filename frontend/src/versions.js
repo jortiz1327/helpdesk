@@ -2,8 +2,17 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.7.10";
+export const APP_VERSION = "1.7.11";
 export const VERSIONS = [
+    {
+        version: "1.7.11",
+        date: "21 dic 2026",
+        resumen: "AdminHoteles ya no sale con fallos cuando funciona bien.",
+        mejoras: [],
+        arreglos: [
+            "Hay hoteles que no se pueden consultar en AdminHoteles. Eso ya no se cuenta como fallo, y la IA lo explica con más claridad.",
+        ],
+    },
     {
         version: "1.7.10",
         date: "21 dic 2026",

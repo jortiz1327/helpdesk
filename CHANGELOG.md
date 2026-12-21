@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.11] — sin publicar
+
+### Arreglos
+
+- AdminHoteles: las apps especiales (`HotelsApi::APPS_SIN_API`: Fira Barcelona, Hoteles03, Poseidón y Lavaka) nunca contestan a la búsqueda de un correo. Ya no cuentan como incidencia del panel, no se repite la consulta por ellas y el agente lee que el correo podría ser de un hotel que no se puede consultar. El estado sigue siendo `incompleto`: nunca se dice al cliente que su correo no figura. Sin migraciones.
+
 ## [1.7.10] — 2026-12-21
 
 ### Arreglos

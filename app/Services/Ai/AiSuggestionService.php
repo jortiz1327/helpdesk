@@ -1722,7 +1722,9 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         if ($v['estado'] === 'sin_correo') {
             $this->paso('correo', null, 'Sin correo que comprobar');
         } elseif ($v['estado'] === 'incompleto') {
-            $this->paso('correo', null, "No se pudo comprobar el correo $e ahora (el panel no respondió)");
+            $this->paso('correo', null, ! empty($v['solo_especiales'])
+                ? "El correo $e no aparece, pero podría ser de un hotel que no se puede consultar"
+                : "No se pudo comprobar el correo $e ahora (el panel no respondió)");
         } elseif ($v['estado'] === 'desactivado') {
             $this->paso('correo', false, "El correo $e figura, pero su usuario está DESACTIVADO: no se le atiende como usuario");
         } elseif ($v['estado'] === 'no_encontrado') {
