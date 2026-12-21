@@ -51,7 +51,8 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
   const bloqueadoRef = useRef(false)
   const [sinIa, setSinIa] = useState(aiOff)   // «No usar IA en este ticket»
   useEffect(() => { setSinIa(aiOff) }, [aiOff])
-  useEffect(() => { if (aiOn && aiTurn && !sinIa && !bloqueadoRef.current) setAiOpen(true) }, [aiOn, aiTurn, sinIa])
+  const [aiSola, setAiSola] = useState(false)   // el panel se abrió solo (no lo pidió el agente)
+  useEffect(() => { if (aiOn && aiTurn && !sinIa && !bloqueadoRef.current) { setAiSola(true); setAiOpen(true) } }, [aiOn, aiTurn, sinIa])
   const apagarIa = async (off) => {
     setSinIa(off)
     if (off) {
@@ -191,7 +192,7 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
           <Icon.note /> Nota interna
         </button>
         {aiOn && !sinIa && (
-          <button type="button" className={`cmp-mode-btn ai ${aiOpen ? 'on' : ''}`} onClick={() => setAiOpen((v) => !v)} aria-expanded={aiOpen}>
+          <button type="button" className={`cmp-mode-btn ai ${aiOpen ? 'on' : ''}`} onClick={() => { setAiSola(false); setAiOpen((v) => !v) }} aria-expanded={aiOpen}>
             <Icon.bolt /> Sugerencia de IA
           </button>
         )}
@@ -201,7 +202,7 @@ export default function Composer({ onSend, disabled = false, disabledHint, to, c
           </label>
         )}
       </div>
-      {aiOpen && !sinIa && ticketId && <AiSuggestion key={aiTurn || 'manual'} auto={!!aiTurn} ticketId={ticketId} onClose={() => setAiOpen(false)}
+      {aiOpen && !sinIa && ticketId && <AiSuggestion key={aiTurn || 'manual'} auto={aiSola} ticketId={ticketId} onClose={() => setAiOpen(false)}
         onInsert={insertarSugerencia} onReady={alLlegar} onRated={onAiChange} />}
       {/* Destinatarios: solo al responder (una nota interna no se envía a nadie). */}
       {!note && to && (
