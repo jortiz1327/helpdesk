@@ -313,6 +313,16 @@ class AiValidacionTest extends TestCase
         $id = $this->sugerir($this->enCurso('Una rueda no se puede clonar.', 'Entonces cómo la paso al otro buffet'));
         $this->assertSame('abstained', DB::table('ai_suggestions')->where('id', $id)->value('status'));
         $this->assertStringContainsString('NUNCA corrijas', $this->fake->ultimoSistema);
+        $this->assertStringContainsString('NO pidas el nombre del establecimiento ni el correo', $this->fake->ultimoSistema);
+        // Con el equipo contestando, ninguna regla ordena verificar; en el primer contacto, sí.
+        $verificar = ['VERIFICAR PRIMERO', 'primero se verifica su correo', 'NO des pasos ni derives todavía', 'SOLO el nombre del establecimiento', 'pide solo el correo y luego explica'];
+        foreach ($verificar as $orden) {
+            $this->assertStringNotContainsString($orden, $this->fake->ultimoSistema);
+        }
+        $this->sugerir($this->ticket());
+        foreach ($verificar as $orden) {
+            $this->assertStringContainsString($orden, $this->fake->ultimoSistema);
+        }
     }
 
     private function otraCategoria(): int

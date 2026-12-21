@@ -582,6 +582,12 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         $textoCliente = ($t->subject ?? '') . "\n" . implode("\n", array_column(array_filter($conversacion, fn ($m) => $m['role'] === 'user'), 'text'));
         $t->hotel = ($anonimizar && ! $this->evalApi) ? '' : $this->contextoHotel($t->contact_email ?? null, array_values(array_unique(array_merge($t->codigos[0] ?? [], $this->codigosEnTexto($pregunta)))), $textoCliente, $t->contact_name ?? null, $anonimizar ? null : ($t->contact_id ?? null));
 
+        // Con el equipo ya contestando no se vuelve a verificar: el bloque de verificación (que ordena pedir hotel y correo) se cambia por la parte
+        // de privacidad. Si trae el estado de las antenas, se conserva: es información útil para contestar.
+        if ($enCurso && $this->estadoCorreo !== 'verificado' && ! in_array('antenas', array_column($this->traza, 'k'), true)) {
+            $t->hotel = "\nCLIENTE YA ATENDIDO POR EL EQUIPO: no hace falta verificarlo ni pedirle hotel o correo. NO des datos concretos de ningún hotel (antenas, etiquetas, usuarios, roles) ni digas a qué hotel pertenece un correo.\n";
+        }
+
         $hotelNombrado = $this->hotelLocalizado || (bool) $this->nombresDeHotel($textoCliente);
         // Evaluaciones: los casos van anonimizados y sin correo, así que la norma de verificar primero NO se aplica (se mide la decisión de fondo; la norma la cubren los tests).
         $dec = self::decidir($pregunta . ' ' . (string) ($t->subject ?? '') . ' ' . (string) ($t->contact_email ?? ''), $conversacion, $this->estadoCorreo, $hotelNombrado, $this->hotelNoEncontrado || $anonimizar, self::ajenas(), $this->hotelSinApi, $enCurso);
@@ -624,7 +630,8 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         $fila = ['sources' => $fuentes()];
         $this->avisar('Redactando la respuesta…');
         try {
-            $sistema = $this->instrucciones($t, $faqs, $ejemplos, $casos) . ($enCurso ? self::NOTA_EN_CURSO : '') . $this->notaEstilo();
+            $sistema = $this->instrucciones($t, $faqs, $ejemplos, $casos);
+            $sistema = ($enCurso ? self::sinVerificar($sistema) . self::NOTA_EN_CURSO : $sistema) . $this->notaEstilo();
             $pedir = function (string $sistema) use ($ai, $conversacion, &$extraDocs) {
                 if ($ai instanceof AiProviderConHerramientas && config('ai.memoria_herramienta', true)) {
                     // La IA consulta la memoria por su cuenta si lo que se le dio no basta (como una herramienta interna; el agente no ve ningún botón).
@@ -678,14 +685,22 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             ->when($this->hasta, fn ($q) => $q->where('id', '<', $this->hasta))->exists();
     }
 
-    private const NOTA_EN_CURSO = "\nCONVERSACIÓN EN CURSO (anula el punto 0, el punto 7 y la frase corta de derivar del ORDEN DE DECISIÓN)\n"
+    /** Quita de las instrucciones las órdenes de verificar al cliente (hotel y correo): con el equipo ya contestando no tocan. */
+    public static function sinVerificar(string $sistema): string
+    {
+        $sistema = (string) preg_replace('/^(0\. VERIFICAR PRIMERO|5\. Problema de uso sin hotel conocido|- Si aún no se sabe quién escribe: SOLO|- Si el correo no está verificado, NO des pasos).*\R?/mu', '', $sistema);
+        return str_replace([' (como cualquier configuración, primero se verifica su correo)', '; con el hotel conocido y el correo sin verificar, pide solo el correo y luego explica'], '', $sistema);
+    }
+
+    private const NOTA_EN_CURSO = "\nCONVERSACIÓN EN CURSO (anula el punto 0, el punto 7, lo que diga VERIFICACIÓN DEL CLIENTE sobre pedir hotel o correo y la frase corta de derivar del ORDEN DE DECISIÓN)\n"
         . "- Una persona del equipo ya está atendiendo a este cliente. Redacta el SIGUIENTE mensaje de esa persona: lee el hilo desde el principio, parte de lo último que dijo el equipo y contesta a lo último del cliente.\n"
         . "- Usa lo que el equipo ya ha averiguado o explicado en el hilo, aunque no esté en las guías, y explícalo en lenguaje llano con el paso siguiente que le toca al cliente.\n"
-        . "- No vuelvas a pedir datos que ya dio ni a verificarlo. No anuncies que la incidencia se registra, se revisará o se deriva a un departamento.\n"
+        . "- No vuelvas a pedir datos que ya dio ni a verificarlo: NO pidas el nombre del establecimiento ni el correo, tampoco al final del mensaje ni «por si sigue igual» (el equipo ya sabe con quién habla). Si preguntan cómo se hace algo, contesta con los pasos generales de la guía. Sin correo verificado, no des datos concretos de su hotel. No anuncies que la incidencia se registra, se revisará o se deriva a un departamento.\n"
         . "- Siguen igual las líneas rojas: nada de precios, garantías, contraseñas ni alérgenos, no inventes pasos y no afirmes que algo está hecho. Esos temas se derivan como siempre.\n"
         . "- No digas que se ha pasado el caso ni prometas que el equipo hará el cambio, salvo que el equipo ya lo haya dicho en el hilo. Si el fallo está en los datos o el sistema del propio cliente, dile que lo tiene que corregir quien lleve ese sistema.\n"
         . "- Lo que el equipo escribió en el hilo ES información fiable: explicarlo no es inventar ni es un «cambio interno no documentado». Si el equipo ya dio con la causa, dile al cliente qué significa y qué tiene que hacer (o a quién de los suyos pedírselo).\n"
         . "- NUNCA corrijas, desmientas ni matices lo que ya dijo el equipo, ni pidas perdón en su nombre, aunque tus guías digan otra cosa: el equipo conoce el caso mejor que tú.\n"
+        . "- Si el cliente solo acepta lo que propuso el equipo (una cita, una prueba), confírmaselo en una frase tal como lo propuso el equipo, sin pedir nada más y sin decir que no puedes confirmarlo.\n"
         . "- Si el equipo ya ha dicho que se encarga, lo está haciendo o lo ha hecho, no pidas más datos ni mandes pasos al cliente para eso mismo: si no hay nada nuevo que contestar, responde solo con " . self::NO_SABE . ".\n"
         . "- Si aún falta información y el equipo no se está encargando ya, haz LA pregunta concreta que desbloquea el caso. Si no aportas nada nuevo, el tema es una línea roja o no sabes, responde solo con " . self::NO_SABE . ": es mejor no proponer nada que un mensaje de relleno.\n";
 

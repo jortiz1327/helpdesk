@@ -8,7 +8,7 @@ cambios de comportamiento) y **Arreglos** (bugs corregidos).
 ### Mejoras
 
 - IA: no propone nada (ni gasta, ni pide validar) ante un «gracias», «ok» o «espera» si el equipo ya contestó, ni en temas de web, hosting o hackeos. El panel dice por qué y deja pedir la respuesta igualmente.
-- IA: con el equipo ya contestando, no corrige ni desmiente lo que dijo el equipo, y no pide datos ni manda pasos si el equipo ya se encarga.
+- IA: con el equipo ya contestando, no se le dan las órdenes de verificar (hotel y correo); no corrige ni desmiente lo que dijo el equipo, y no pide datos ni manda pasos si el equipo ya se encarga.
 - IA: si la primera propuesta no aporta nada, no se muestra (antes se le pedía una segunda, que acertaba menos).
 
 ### Arreglos
