@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.10] — sin publicar
+
+### Arreglos
+
+- IA: las reglas decían que el hotel puede crear servicios; crearlos o eliminarlos lo hace el equipo (el hotel solo los activa y edita). Corregido en reglas y guía. Tras desplegar: `php artisan ai:indexar --solo=manuales`. Sin migraciones.
+
 ## [1.7.9] — 2026-12-21
 
 ### Arreglos

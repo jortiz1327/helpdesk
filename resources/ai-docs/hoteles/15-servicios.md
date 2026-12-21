@@ -6,7 +6,7 @@ Los servicios son las franjas del buffet (por ejemplo desayuno, comida o cena). 
 ## Quién lo usa y dónde está
 - Menú lateral: **Servicios** (ruta `/services`). Requiere `view-services`. No aparece en contenedores de tipo restaurante.
 - Activar/desactivar un servicio y editarlo: `edit-services`.
-- Crear y eliminar servicios: solo superadministrador.
+- Crear y eliminar servicios: solo superadministrador, es decir, el equipo de soporte de AEME. El hotel no ve ese botón.
 - Bloquear un servicio de un menú: `block-services` (ver [23-ruedas-de-menu](23-ruedas-de-menu.md)).
 - Si no hay buffet seleccionado: "Tienes que seleccionar un buffet para ver los servicios disponibles".
 
@@ -36,7 +36,7 @@ Icono rojo de papelera, confirma "¿Estás seguro de que quieres eliminar este s
 - "No se pueden crear más de 6 servicios" → Se alcanzó el límite; elimina uno o contacta con soporte.
 - Error de hora ("fecha anterior/posterior") → Revisa: ejecución antes del inicio; fin después del inicio.
 - "La aplicación está desactivada desde AdminHoteles: no se pueden activar servicios." / "Este buffet o su hotel está desactivado desde AdminHoteles: no se pueden activar servicios." → La cuenta está desactivada; contacta con soporte.
-- No veo el botón de crear/eliminar → Solo superadministrador.
+- No veo el botón de crear/eliminar → Es normal: lo hace el equipo de soporte de AEME.
 - No veo el menú Servicios → Falta `view-services` o es un restaurante.
 - El menú no cambia a la hora esperada → Comprueba que el servicio esté activo y la hora de ejecución; zona horaria del hotel (A confirmar más detalle, ver [34-configuracion](34-configuracion.md)).
 
@@ -45,7 +45,7 @@ Icono rojo de papelera, confirma "¿Estás seguro de que quieres eliminar este s
 - **¿Puedo tener más de 6 servicios?** No.
 - **¿Cómo pauso un servicio?** Con el interruptor de su tarjeta.
 - **¿Qué es mostrar el logo al finalizar?** Al acabar el servicio las etiquetas muestran el logo del hotel.
-- **¿Puedo crear servicios yo?** Solo el superadministrador.
+- **¿Puedo crear servicios yo?** No. Los crea el equipo de soporte de AEME: hay que indicar el nombre y las horas de inicio y fin. Una vez creado, el hotel puede cambiar su horario.
 - **¿Se queda registrado?** Sí, hay registro de acciones ([06-logs](06-logs.md)).
 
 ## Términos y relación con otros apartados
