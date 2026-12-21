@@ -3,7 +3,13 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
-## [1.7.5] — sin publicar
+## [1.7.6] — 2026-12-21
+
+### Arreglos
+
+- IA: un «?» o «ok?» del cliente se tomaba por un «ok» y no se proponía nada. Ahora se trata como una pregunta. Sin migraciones.
+
+## [1.7.5] — 2026-12-21
 
 ### Mejoras
 
