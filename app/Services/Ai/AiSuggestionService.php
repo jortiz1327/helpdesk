@@ -575,12 +575,13 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             return ['sources' => json_encode(['faqs' => [], 'examples' => [], 'docs' => [], 'traza' => $this->traza]), 'status' => 'ready', 'body' => self::TEXTO_AUDIO, 'model' => null, 'input_tokens' => 0, 'output_tokens' => 0];
         }
         // Ticket EN CURSO: una persona del equipo ya ha contestado. No se empieza de cero (ni verificar, ni «lo derivamos»).
-        $enCurso = $ticketId && ! $anonimizar && $this->contestoElEquipo($ticketId);
+        // En las evaluaciones no hay ticket: se sabe por la conversación del caso (si no, la prueba pediría hotel y correo donde producción no lo hace).
+        $enCurso = ($ticketId && ! $anonimizar && $this->contestoElEquipo($ticketId)) || (! $ticketId && $anonimizar && ! empty($t->yaRespondio));
         $silencio = $ticketId && ! $anonimizar && ! $this->pedidaAMano ? self::motivoDeSilencio((string) ($t->subject ?? ''), $conversacion, $enCurso) : null;
         if ($silencio && $silencio[0] === 'acuse' && $this->ultimoTraeAdjunto($ticketId)) {
             $silencio = null;
         }
-        if (! $silencio && $enCurso && ! $this->pedidaAMano && $this->chatEnDirecto($ticketId)) {
+        if (! $silencio && $enCurso && $ticketId && ! $this->pedidaAMano && $this->chatEnDirecto($ticketId)) {
             $silencio = ['directo', 'El equipo está chateando en directo con el cliente: la IA solo contesta si se la pides.'];
         }
         if ($silencio) {

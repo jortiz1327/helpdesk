@@ -95,6 +95,24 @@ class AiEvaluarTest extends TestCase
         $this->assertStringContainsString('EXACTAMENTE «Asignar al departamento de Pedidos y facturas.»', $fake->sistema);
     }
 
+    public function test_un_caso_de_seguimiento_se_evalua_como_ticket_en_curso(): void
+    {
+        $fake = new class implements AiProvider {
+            public string $sistema = '';
+            public function configured(): bool { return true; }
+            public function complete(string $system, array $messages): array { $this->sistema = $system; return ['text' => 'Entre en Posiciones y pulse editar.', 'model' => 'f', 'input_tokens' => 1, 'output_tokens' => 1]; }
+        };
+        $svc = app(AiSuggestionService::class);
+        $conv = [['role' => 'user', 'text' => 'Hola, tengo una duda'], ['role' => 'assistant', 'text' => 'Dígame'], ['role' => 'user', 'text' => 'No me cambian unos carteles del buffet']];
+        // Ya contestó una persona: como en producción, no se vuelve a pedir hotel ni correo.
+        $r = $svc->evaluarCaso('Carteles', $conv[2]['text'], null, $fake, false, $conv, 'whatsapp');
+        $this->assertSame('ready', $r['status']);
+        $this->assertStringContainsString('NO pidas el nombre del establecimiento ni el correo', $fake->sistema);
+        // Primer mensaje: sigue la norma de verificar.
+        $svc->evaluarCaso('Carteles', $conv[2]['text'], null, $fake, false, null, 'whatsapp');
+        $this->assertStringNotContainsString('NO pidas el nombre del establecimiento ni el correo', $fake->sistema);
+    }
+
     public function test_el_prompt_no_lleva_codigo_php_sin_resolver(): void
     {
         $fake = new class implements AiProvider {
