@@ -303,6 +303,12 @@ class AiValidacionTest extends TestCase
         $this->assertSame('web', $S::motivoDeSilencio('Hosting caído', $u('No carga'), true)[0]);
         $this->assertNull($S::motivoDeSilencio('Etiquetas', $u('No me cambia el menú'), false));
         $this->assertNull($S::motivoDeSilencio('Etiquetas', $u('gracias'), false));
+        // Un «?» suelto es una pregunta sin atender: nunca se calla.
+        $hilo = fn (string ...$x) => array_merge($u('hola'), [['role' => 'assistant', 'text' => 'Ya está vinculada.']], ...array_map($u, $x));
+        foreach ([['?'], ['???'], ['ok?'], ['?', 'gracias']] as $x) {
+            $this->assertNull($S::motivoDeSilencio('Etiquetas', $hilo(...$x), true), implode(' ', $x));
+        }
+        $this->assertSame('acuse', $S::motivoDeSilencio('Etiquetas', $hilo('ok', '👍'), true)[0]);
     }
 
     public function test_una_propuesta_que_corrige_al_equipo_se_descarta(): void

@@ -527,7 +527,11 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             return ['espera', 'El cliente pide que espere: va a escribir algo más.'];
         }
         $equipo = array_values(array_filter($conv, fn ($m) => $m['role'] === 'assistant'));
-        if (self::soloAcusaRecibo($conv) && ! str_contains((string) (end($equipo)['text'] ?? ''), '?')) {
+        $sinContestar = '';   // lo que el cliente escribió tras la última respuesta: un «?» suelto o un «¿ok?» es una pregunta, no un acuse
+        for ($i = count($conv) - 1; $i >= 0 && $conv[$i]['role'] === 'user'; $i--) {
+            $sinContestar .= $conv[$i]['text'];
+        }
+        if (self::soloAcusaRecibo($conv) && ! str_contains($sinContestar, '?') && ! str_contains((string) (end($equipo)['text'] ?? ''), '?')) {
             return ['acuse', 'El cliente solo da las gracias o confirma: no hace falta contestar.'];
         }
         return null;
