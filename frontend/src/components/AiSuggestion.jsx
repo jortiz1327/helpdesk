@@ -105,6 +105,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
     setS(r?.suggestion || null)
     setWaCerrada(!!r?.wa_closed)
     setEstilo(r?.suggestion?.sources?.estilo || {})
+    if (auto && !regenerar && r?.suggestion?.sources?.silencio) { alCerrar.current?.(); return }   // se abrió solo y no hay nada que proponer: no estorba
     if (r?.suggestion) alListo.current?.(r.suggestion)
   }
   // Longitud y tono: un botón pulsado de nuevo se quita; cada cambio redacta otra versión (solo cambia la redacción).
@@ -129,6 +130,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const noSabe = s?.status === 'abstained'
+  const silencio = noSabe ? s?.sources?.silencio : null   // no hacía falta proponer nada (gracias, espera, tema de web)
   const dest = s?.sources?.derivar || null   // {categoria, motivo}: a quién debe llevarlo una persona del equipo
   const guardada = Array.isArray(s?.sources?.traza) ? s.sources.traza : []
   const pasos = (cargando ? vivo : guardada.length ? guardada : vivo).filter((p) => p.k !== 'salida')
@@ -222,7 +224,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
               )}
               <section className="ai-sec ai-resp" aria-label="Respuesta preparada">
                 <div className="ai-resp-h">
-                  <h3>{noSabe ? 'La IA no se atreve' : dest ? 'Mensaje para el cliente (si quieres avisarle)' : 'Respuesta preparada'}{tipo && !noSabe ? <span className="ai-sub"> · {tipo}</span> : null}</h3>
+                  <h3>{silencio ? 'Sin propuesta' : noSabe ? 'La IA no propone nada' : dest ? 'Mensaje para el cliente (si quieres avisarle)' : 'Respuesta preparada'}{tipo && !noSabe ? <span className="ai-sub"> · {tipo}</span> : null}</h3>
                   {!noSabe && (
                     <div className="ai-act">
                       {onInsert && <button className="btn sm primary" onClick={insertar}><Icon.pencil aria-hidden="true" /> Insertar en la respuesta <kbd className="ai-kbd" aria-hidden="true">Ctrl+↵</kbd></button>}
@@ -237,7 +239,9 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
                     ))}
                   </div>
                 )}
-                {noSabe
+                {silencio
+                  ? <><p className="ai-body">{silencio}</p><div className="ai-act"><button className="btn sm" onClick={() => cargar(true)}>Pedir una respuesta igualmente</button></div></>
+                  : noSabe
                   ? <p className="ai-body">No tiene claro cómo responder y prefiere no inventar: respóndelo tú. Si sí sabías qué contestar, díselo con «Sí sabía» y aprenderá.</p>
                   : <p className="ai-body ai-borrador">{s.body}</p>}
               </section>
@@ -252,7 +256,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
                 </section>
               )}
 
-              <section className="ai-sec" aria-label="Valoración">
+              {!silencio && <section className="ai-sec" aria-label="Valoración">
                 <h3>¿Qué te parece? <a className="ai-sub" href="/formacion-ia.html" target="_blank" rel="noopener">¿Cómo se valora?</a></h3>
                 {s.rating ? (
                   <div className="ai-done">
@@ -298,7 +302,7 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
                     <button className="btn sm ghost ai-re" onClick={() => cargar(true)}><Icon.refresh aria-hidden="true" /> Otra sugerencia</button>
                   </div>
                 )}
-              </section>
+              </section>}
             </>
           )}
         </div>

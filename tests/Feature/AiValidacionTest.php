@@ -247,7 +247,7 @@ class AiValidacionTest extends TestCase
         $this->assertNull(\App\Services\Ai\AiSuggestionService::decidir('soy de una carniceria, que hago', [], null, false, false, [], false, true));
     }
 
-    public function test_en_curso_una_respuesta_que_solo_deriva_se_reintenta_y_si_no_se_descarta(): void
+    public function test_en_curso_una_respuesta_que_solo_deriva_se_descarta_sin_reintentar(): void
     {
         $tk = $this->ticket();
         $m = $this->mensaje($tk, 'out', '¿Me dice la referencia?');
@@ -255,8 +255,64 @@ class AiValidacionTest extends TestCase
         $this->mensaje($tk, 'in', '000281');
         $this->fake->respuesta = 'Gracias por su mensaje. Hemos registrado la incidencia y el equipo la revisará.';
         $id = $this->sugerir($tk);
-        $this->assertSame(2, $this->fake->llamadas);
+        $this->assertSame(1, $this->fake->llamadas);
         $this->assertSame('abstained', DB::table('ai_suggestions')->where('id', $id)->value('status'));
+    }
+
+    /** Ticket donde el equipo ya contestó $equipo y el cliente responde $cliente. */
+    private function enCurso(string $equipo, string $cliente, array $extra = []): int
+    {
+        $tk = $this->ticket();
+        $m = $this->mensaje($tk, 'out', $equipo);
+        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid]);
+        $m = $this->mensaje($tk, 'in', $cliente);
+        if ($extra) {
+            DB::table('messages')->where('id', $m)->update($extra);
+        }
+        return $tk;
+    }
+
+    public function test_ante_un_gracias_o_un_espera_no_se_propone_nada_ni_se_pide_validar(): void
+    {
+        foreach (['ok gracias', 'Espera', 'Un momento, por favor'] as $texto) {
+            $tk = $this->enCurso('Ya está corregido.', $texto);
+            $s = $this->api()->getJson("/api/ai_suggestions.php?action=suggest&ticket=$tk")->assertOk()->json('suggestion');
+            $this->assertSame('abstained', $s['status'], $texto);
+            $this->assertNotEmpty($s['sources']['silencio'], $texto);
+            $this->assertSame([], ValidacionIa::pendientes($tk));
+        }
+        $this->assertSame(0, $this->fake->llamadas);
+
+        // El agente la puede pedir igualmente.
+        $this->api()->postJson("/api/ai_suggestions.php?action=regenerate&ticket=$tk")->assertOk();
+        $this->assertSame(1, $this->fake->llamadas);
+    }
+
+    public function test_un_ok_que_contesta_a_una_pregunta_o_trae_foto_si_se_atiende(): void
+    {
+        $this->sugerir($this->enCurso('¿Le va bien mañana a las 10?', 'ok'));
+        $this->sugerir($this->enCurso('Envíenos una foto.', 'ok', ['type' => 'image']));
+        $this->assertSame(2, $this->fake->llamadas);
+    }
+
+    public function test_los_temas_de_web_o_hackeos_los_lleva_una_persona(): void
+    {
+        $S = \App\Services\Ai\AiSuggestionService::class;
+        $u = fn (string $t) => [['role' => 'user', 'text' => $t]];
+        $this->assertSame('web', $S::motivoDeSilencio('Error', $u('Nos han hackeado la página'), false)[0]);
+        $this->assertSame('web', $S::motivoDeSilencio('Hosting caído', $u('No carga'), true)[0]);
+        $this->assertNull($S::motivoDeSilencio('Etiquetas', $u('No me cambia el menú'), false));
+        $this->assertNull($S::motivoDeSilencio('Etiquetas', $u('gracias'), false));
+    }
+
+    public function test_una_propuesta_que_corrige_al_equipo_se_descarta(): void
+    {
+        $S = \App\Services\Ai\AiSuggestionService::class;
+        $this->assertFalse($S::desmienteAlEquipo('Disculpe la confusión, tiene razón: son palas de pádel.'));
+        $this->fake->respuesta = 'Le corrijo lo que le indiqué antes: la rueda sí se puede clonar.';
+        $id = $this->sugerir($this->enCurso('Una rueda no se puede clonar.', 'Entonces cómo la paso al otro buffet'));
+        $this->assertSame('abstained', DB::table('ai_suggestions')->where('id', $id)->value('status'));
+        $this->assertStringContainsString('NUNCA corrijas', $this->fake->ultimoSistema);
     }
 
     private function otraCategoria(): int

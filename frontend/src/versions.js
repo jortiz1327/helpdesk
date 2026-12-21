@@ -2,8 +2,20 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.7.4";
+export const APP_VERSION = "1.7.5";
 export const VERSIONS = [
+    {
+        version: "1.7.5",
+        date: "21 dic 2026",
+        resumen: "La IA se calla cuando no aporta y no lleva la contraria al equipo.",
+        mejoras: [
+            "Ante un «gracias», «ok» o «espera», la IA no propone nada y no hay que validarlo. Tampoco en temas de web, hosting o hackeos.",
+            "Si el equipo ya está contestando, la IA no corrige lo que dijo ni pide datos de algo que ya estáis resolviendo.",
+        ],
+        arreglos: [
+            "La IA decía mal dónde está Cambios programados (dentro de Ruedas de menús) y que una rueda se podía clonar entre buffets.",
+        ],
+    },
     {
         version: "1.7.4",
         date: "9 dic 2026",

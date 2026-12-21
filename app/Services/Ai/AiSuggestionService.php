@@ -336,10 +336,12 @@ class AiSuggestionService
         }
 
         $this->estilo = $estilo;
+        $this->pedidaAMano = $regenerate;
         try {
             return $this->generate($ticketId, (int) $ult->id, $userId);
         } finally {
             $this->estilo = [];
+            $this->pedidaAMano = false;
         }
     }
 
@@ -495,6 +497,60 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         }
     }
 
+    /** El agente ha pulsado «Pedir una respuesta»: no se aplica el silencio de motivoDeSilencio(). */
+    private bool $pedidaAMano = false;
+
+    /** Averías o ataques en webs y servidores: no son de etiquetas ni de la aplicación; los lleva una persona. */
+    private const TEMA_WEB = '/\b(hosting|cpanel|plesk|prestashop|woocommerce|wordpress|phishing|hacke\w*|jacke\w*|alojamiento web)\b/';
+
+    /** «Espera», «un momento», «ahora te digo»: el cliente va a escribir más. */
+    private const PIDE_ESPERAR = '/^(espera|esperame|espere|espereme|(un|dame un|deme un) (momento|momentito|segundo|minuto)|ahora (te|le|os) (digo|confirmo|envio|mando|paso))( por favor| porfa)?$/';
+
+    /**
+     * ¿Es mejor no proponer nada? Se decide en código, sin llamar al proveedor (no gasta). Función pura.
+     * «ok» o «espera» solo cuentan si el equipo ya contestó, y un «ok» que responde a una pregunta del equipo NO es un acuse.
+     *
+     * @param  array<int, array{role:string, text:string}>  $conv
+     * @return array{0:string, 1:string}|null  [clave, explicación para el agente]
+     */
+    public static function motivoDeSilencio(string $asunto, array $conv, bool $enCurso): ?array
+    {
+        $n = fn (string $x) => mb_strtolower((string) preg_replace('/\p{Mn}/u', '', \Normalizer::normalize($x, \Normalizer::FORM_D) ?: $x));
+        if (preg_match(self::TEMA_WEB, $n($asunto . ' ' . implode(' ', array_column($conv, 'text'))))) {
+            return ['web', 'Es un tema de web, hosting o seguridad: no es de etiquetas ni de la aplicación, lo lleva una persona.'];
+        }
+        if (! $enCurso) {
+            return null;
+        }
+        $ultimo = end($conv) ?: ['role' => '', 'text' => ''];
+        if ($ultimo['role'] === 'user' && preg_match(self::PIDE_ESPERAR, trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $n($ultimo['text']))))) {
+            return ['espera', 'El cliente pide que espere: va a escribir algo más.'];
+        }
+        $equipo = array_values(array_filter($conv, fn ($m) => $m['role'] === 'assistant'));
+        if (self::soloAcusaRecibo($conv) && ! str_contains((string) (end($equipo)['text'] ?? ''), '?')) {
+            return ['acuse', 'El cliente solo da las gracias o confirma: no hace falta contestar.'];
+        }
+        return null;
+    }
+
+    /** ¿Lo que el cliente mandó tras la última respuesta incluye una foto, un vídeo o un archivo? Entonces no es solo un «ok». */
+    private function ultimoTraeAdjunto(int $ticketId): bool
+    {
+        $m = fn () => DB::table('messages')->where('ticket_id', $ticketId)->where('is_internal_note', 0)
+            ->when($this->hasta, fn ($q) => $q->where('id', '<=', $this->hasta));
+        return $m()->where('direction', 'in')->where('id', '>', (int) $m()->where('direction', 'out')->max('id'))
+            ->whereIn('type', ['image', 'video', 'audio', 'document'])->exists();
+    }
+
+    /**
+     * ¿El borrador corrige o desmiente lo que ya dijo el equipo? («Le corrijo lo que le indiqué antes», «no debimos dar por resuelto…»).
+     * Reconocer un malentendido con el cliente («disculpe la confusión, tiene razón») sí vale.
+     */
+    public static function desmienteAlEquipo(string $texto): bool
+    {
+        return preg_match('/\b(le|les|te|os) corrijo\b|\bno debimos\b|(corregir|rectificar|rectifico) lo que (le|les|te|os) (indi|dij|hemos|he )|no es correct[oa] lo que (le|les|te|os)/iu', $texto) === 1;
+    }
+
     /**
      * Compone la respuesta a partir de un «ticket» ya cargado y su conversación ([{role, text}]). Lo comparten los
      * tickets reales y los chats de prueba ($ticketId null). Nunca lanza: un fallo vuelve como status «failed».
@@ -509,6 +565,13 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             $this->paso('salida', true, 'Respuesta preparada: texto fijo (no se gastó nada)');
             return ['sources' => json_encode(['faqs' => [], 'examples' => [], 'docs' => [], 'traza' => $this->traza]), 'status' => 'ready', 'body' => self::TEXTO_AUDIO, 'model' => null, 'input_tokens' => 0, 'output_tokens' => 0];
         }
+        // Ticket EN CURSO: una persona del equipo ya ha contestado. No se empieza de cero (ni verificar, ni «lo derivamos»).
+        $enCurso = $ticketId && ! $anonimizar && $this->contestoElEquipo($ticketId);
+        if ($ticketId && ! $anonimizar && ! $this->pedidaAMano && ($silencio = self::motivoDeSilencio((string) ($t->subject ?? ''), $conversacion, $enCurso))
+            && ($silencio[0] !== 'acuse' || ! $this->ultimoTraeAdjunto($ticketId))) {
+            $this->paso('salida', null, 'Sin propuesta: ' . $silencio[1] . ' (no se gastó nada)');
+            return ['sources' => json_encode(['faqs' => [], 'examples' => [], 'docs' => [], 'traza' => $this->traza, 'silencio' => $silencio[1]]), 'status' => 'abstained', 'body' => null, 'model' => null, 'input_tokens' => 0, 'output_tokens' => 0];
+        }
         $this->avisar('Leyendo la conversación y buscando en la memoria…');
         $pregunta = $this->ultimaDelCliente($conversacion);
         $faqs = $this->faqsParaTexto(($t->subject ?? '') . ' ' . $pregunta);
@@ -520,8 +583,6 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         $t->hotel = ($anonimizar && ! $this->evalApi) ? '' : $this->contextoHotel($t->contact_email ?? null, array_values(array_unique(array_merge($t->codigos[0] ?? [], $this->codigosEnTexto($pregunta)))), $textoCliente, $t->contact_name ?? null, $anonimizar ? null : ($t->contact_id ?? null));
 
         $hotelNombrado = $this->hotelLocalizado || (bool) $this->nombresDeHotel($textoCliente);
-        // Ticket EN CURSO: una persona del equipo ya ha contestado. No se empieza de cero (ni verificar, ni «lo derivamos»).
-        $enCurso = $ticketId && ! $anonimizar && $this->contestoElEquipo($ticketId);
         // Evaluaciones: los casos van anonimizados y sin correo, así que la norma de verificar primero NO se aplica (se mide la decisión de fondo; la norma la cubren los tests).
         $dec = self::decidir($pregunta . ' ' . (string) ($t->subject ?? '') . ' ' . (string) ($t->contact_email ?? ''), $conversacion, $this->estadoCorreo, $hotelNombrado, $this->hotelNoEncontrado || $anonimizar, self::ajenas(), $this->hotelSinApi, $enCurso);
         // Historial (tickets anteriores del cliente o de su hotel): solo en tickets reales y con el correo ya VERIFICADO.
@@ -574,14 +635,6 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
                 return $ai->complete($sistema, $this->comoTurnos($conversacion));
             };
             $r = $pedir($sistema);
-            // Con el equipo ya contestando, «lo derivamos» (o rendirse) no sirve: se le pide una vez más. Las derivaciones fijadas en código no se tocan.
-            if ($enCurso && ! $dec && empty($r['truncated']) && self::noAporta((string) $r['text'])) {
-                $this->paso('filtro', null, 'La primera propuesta solo derivaba o no decía nada: se le pide que la reescriba');
-                $r2 = $pedir($sistema . "\nTU PRIMER INTENTO FUE: «" . mb_substr(trim((string) $r['text']), 0, 300) . "». NO VALE en una conversación en curso. Escribe el mensaje que explica al cliente lo que el equipo ya averiguó, o haz la pregunta concreta que falta.\n");
-                $r2['input_tokens'] += $r['input_tokens'];
-                $r2['output_tokens'] += $r['output_tokens'];
-                $r = $r2;
-            }
             if (! empty($r['truncated'])) {
                 // Un texto cortado a medias no se puede enseñar como si estuviera completo.
                 $fila += ['model' => $r['model'], 'input_tokens' => $r['input_tokens'], 'output_tokens' => $r['output_tokens']];   // se pagó aunque no sirva
@@ -589,8 +642,13 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             }
             [$texto, $this->derivarA] = self::sacarDerivacion(trim($r['text']));
             $texto = self::aplicarFraseDerivacion($texto, $this->derivarA);
-            // Si ni a la segunda aporta, mejor sin borrador que anunciar una derivación a quien ya está siendo atendido.
-            $sabe = $texto !== '' && ! str_contains($texto, self::NO_SABE) && ! ($enCurso && ! $dec && self::noAporta($texto));
+            // Con el equipo ya contestando, mejor sin borrador que anunciar una derivación a quien ya está siendo atendido o llevar la contraria
+            // al equipo. No se le pide que lo reescriba: esas segundas versiones acertaban bastante menos (12 Bien y 7 Mal en diciembre).
+            $desmiente = $enCurso && self::desmienteAlEquipo($texto);
+            if ($desmiente) {
+                $this->paso('filtro', null, 'La propuesta corregía lo que ya dijo el equipo: se descarta');
+            }
+            $sabe = $texto !== '' && ! str_contains($texto, self::NO_SABE) && ! $desmiente && ! ($enCurso && ! $dec && self::noAporta($texto));
             $dest = $this->derivarA ? ' · llevar a ' . $this->derivarA['categoria'] : '';
             $this->paso('salida', $sabe ? true : null, $sabe ? 'Respuesta preparada · ' . ($this->derivarA ? 'deriva a una persona del equipo' : self::tipoDeRespuesta($texto)) . $dest . ' (estimado)' : 'La IA no se atreve: no hay borrador, lo debe llevar una persona' . $dest);
             $fila['sources'] = $fuentes();
@@ -627,7 +685,9 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         . "- Siguen igual las líneas rojas: nada de precios, garantías, contraseñas ni alérgenos, no inventes pasos y no afirmes que algo está hecho. Esos temas se derivan como siempre.\n"
         . "- No digas que se ha pasado el caso ni prometas que el equipo hará el cambio, salvo que el equipo ya lo haya dicho en el hilo. Si el fallo está en los datos o el sistema del propio cliente, dile que lo tiene que corregir quien lleve ese sistema.\n"
         . "- Lo que el equipo escribió en el hilo ES información fiable: explicarlo no es inventar ni es un «cambio interno no documentado». Si el equipo ya dio con la causa, dile al cliente qué significa y qué tiene que hacer (o a quién de los suyos pedírselo).\n"
-        . "- Si aún falta información, haz LA pregunta concreta que desbloquea el caso. Responde solo con " . self::NO_SABE . " únicamente si el tema es una línea roja o el hilo no permite ni explicar ni preguntar nada.\n";
+        . "- NUNCA corrijas, desmientas ni matices lo que ya dijo el equipo, ni pidas perdón en su nombre, aunque tus guías digan otra cosa: el equipo conoce el caso mejor que tú.\n"
+        . "- Si el equipo ya ha dicho que se encarga, lo está haciendo o lo ha hecho, no pidas más datos ni mandes pasos al cliente para eso mismo: si no hay nada nuevo que contestar, responde solo con " . self::NO_SABE . ".\n"
+        . "- Si aún falta información y el equipo no se está encargando ya, haz LA pregunta concreta que desbloquea el caso. Si no aportas nada nuevo, el tema es una línea roja o no sabes, responde solo con " . self::NO_SABE . ": es mejor no proponer nada que un mensaje de relleno.\n";
 
     /** Las últimas respuestas marcadas como «Mal» en este ticket (una corrección retirada por un responsable no cuenta). */
     private function rechazosDelTicket(int $ticketId): array

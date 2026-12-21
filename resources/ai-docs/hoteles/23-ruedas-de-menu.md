@@ -35,7 +35,8 @@ Una rueda de menús es el ciclo de menús (por ejemplo 7 o 14 días) que el buff
 ### Clonar servicio
 1. Pulsa **Clonar servicio**.
 2. Elige **Menú** y **Servicio** (o "Todos los servicios"), opcionalmente "Clonar solo una isleta", y marca los días destino.
-3. Aviso: los platos del destino se reemplazan; se puede deshacer con **Revertir cambios**. Éxito: "Servicios clonados con éxito".
+3. Solo copia dentro del mismo buffet: una rueda no se puede clonar a otro buffet.
+4. Aviso: los platos del destino se reemplazan; se puede deshacer con **Revertir cambios**. Éxito: "Servicios clonados con éxito".
 
 ### Cambio de menú (superadministrador)
 Cambia el menú que la rueda usa hoy: "Menú cambiado con éxito".
@@ -76,6 +77,7 @@ Con la función `DTOUCH` y `force-menus` se ve el botón "Publicaciones de dTouc
 - **¿Cómo vuelvo a la rueda original?** **Forzar menú**.
 - **¿Puedo tener varias ruedas?** Sí; solo una está activa.
 - **¿Puedo copiar un servicio a otros días?** **Clonar servicio**.
+- **¿Puedo clonar una rueda de un buffet a otro?** No. Los buffets no suelen tener las mismas isletas, posiciones ni platos: la rueda se crea en cada buffet.
 - **Me equivoqué al editar.** **Revertir cambios**.
 - **¿Por qué algunos servicios salen en gris?** Están bloqueados.
 - **¿Quién puede eliminar una rueda?** Solo el superadministrador.

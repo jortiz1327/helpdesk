@@ -4,6 +4,7 @@
 Permiten cambiar un plato (o sus alérgenos) sin tocar la rueda: ahora mismo durante el servicio en curso (temporal) o para un día y servicio futuros (programado). También incluyen el bloqueo de servicios, los motivos de cambio y el aviso por exceso de cambios.
 
 ## Quién lo usa y dónde está
+- Este apartado está **dentro de Ruedas de menús**, no es una opción aparte del menú lateral.
 - Ruedas de menús > tarjetas **Cambio temporal de plato** y **Cambio temporal de alérgenos** (`change-dishes`).
 - Bloqueo: icono de candado (`block-services`).
 - Umbral de alertas: perfil del usuario; guardarlo requiere `configure-menu-wheel-threshold`.

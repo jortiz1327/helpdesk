@@ -3,6 +3,18 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.5] — sin publicar
+
+### Mejoras
+
+- IA: no propone nada (ni gasta, ni pide validar) ante un «gracias», «ok» o «espera» si el equipo ya contestó, ni en temas de web, hosting o hackeos. El panel dice por qué y deja pedir la respuesta igualmente.
+- IA: con el equipo ya contestando, no corrige ni desmiente lo que dijo el equipo, y no pide datos ni manda pasos si el equipo ya se encarga.
+- IA: si la primera propuesta no aporta nada, no se muestra (antes se le pedía una segunda, que acertaba menos).
+
+### Arreglos
+
+- IA: «Cambios programados y temporales» está dentro de Ruedas de menús, y una rueda no se puede clonar entre buffets. Corregido en reglas y manuales (tras desplegar: `php artisan ai:indexar`). Sin migraciones.
+
 ## [1.7.4] — 2026-12-09
 
 ### Arreglos
