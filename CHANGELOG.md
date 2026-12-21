@@ -3,6 +3,14 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.7] — sin publicar
+
+### Mejoras
+
+- IA: en un chat en directo (el cliente responde a los 5 minutos o menos de escribirle el equipo) no salta sola ni hay que validar nada. Se pide con «Sugerencia de IA».
+- IA: clonar una rueda de un buffet a otro lo hace el equipo; ya no se le dice al cliente que es imposible. Tras desplegar: `php artisan ai:indexar --solo=manuales` y retirar la corrección #162.
+- Ajustes › IA: las veces que se calla a propósito no cuentan como «No supo».
+
 ## [1.7.6] — 2026-12-21
 
 ### Arreglos

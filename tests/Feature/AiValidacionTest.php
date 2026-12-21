@@ -233,7 +233,7 @@ class AiValidacionTest extends TestCase
         $this->assertStringNotContainsString('CONVERSACIÓN EN CURSO', $this->fake->ultimoSistema);
 
         $m = $this->mensaje($tk, 'out', '¿Me dice la referencia?');
-        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid]);
+        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid, 'created_at' => now()->subMinutes(20)]);
         $this->mensaje($tk, 'in', '000281');
         $this->sugerir($tk);
         $this->assertStringContainsString('CONVERSACIÓN EN CURSO', $this->fake->ultimoSistema);
@@ -251,7 +251,7 @@ class AiValidacionTest extends TestCase
     {
         $tk = $this->ticket();
         $m = $this->mensaje($tk, 'out', '¿Me dice la referencia?');
-        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid]);
+        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid, 'created_at' => now()->subMinutes(20)]);
         $this->mensaje($tk, 'in', '000281');
         $this->fake->respuesta = 'Gracias por su mensaje. Hemos registrado la incidencia y el equipo la revisará.';
         $id = $this->sugerir($tk);
@@ -264,7 +264,7 @@ class AiValidacionTest extends TestCase
     {
         $tk = $this->ticket();
         $m = $this->mensaje($tk, 'out', $equipo);
-        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid]);
+        DB::table('messages')->where('id', $m)->update(['author_user_id' => $this->uid, 'created_at' => now()->subMinutes(20)]);
         $m = $this->mensaje($tk, 'in', $cliente);
         if ($extra) {
             DB::table('messages')->where('id', $m)->update($extra);
@@ -292,6 +292,25 @@ class AiValidacionTest extends TestCase
     {
         $this->sugerir($this->enCurso('¿Le va bien mañana a las 10?', 'ok'));
         $this->sugerir($this->enCurso('Envíenos una foto.', 'ok', ['type' => 'image']));
+        $this->assertSame(2, $this->fake->llamadas);
+    }
+
+    public function test_en_un_chat_en_directo_no_salta_sola_pero_se_puede_pedir(): void
+    {
+        $tk = $this->enCurso('Ya está hecho, compruébelo.', 'No me cambia');
+        DB::table('messages')->where('ticket_id', $tk)->where('direction', 'out')->update(['created_at' => now()->subMinutes(3)]);
+        $s = $this->api()->getJson("/api/ai_suggestions.php?action=suggest&ticket=$tk")->assertOk()->json('suggestion');
+        $this->assertSame(['abstained', 'directo'], [$s['status'], $s['sources']['silencio_tipo']]);
+        $this->assertSame(0, $this->fake->llamadas);
+        $this->assertSame([], ValidacionIa::pendientes($tk));
+        $this->assertSame(0, app(\App\Services\Ai\AiSuggestionService::class)->panel()['stats']['abstained']);
+
+        $this->api()->postJson("/api/ai_suggestions.php?action=regenerate&ticket=$tk")->assertOk();
+        $this->assertSame(1, $this->fake->llamadas);
+        $this->assertCount(1, ValidacionIa::pendientes($tk));
+
+        // Pasados los 5 minutos vuelve a salir sola.
+        $this->sugerir($this->enCurso('Ya está hecho, compruébelo.', 'No me cambia'));
         $this->assertSame(2, $this->fake->llamadas);
     }
 

@@ -178,7 +178,9 @@ class AiSuggestionService
             'provider'   => $prov,
             'model'      => (string) config("ai.providers.$prov.model"),
             'stats'      => [
-                'total' => (clone $s)->count(), 'ready' => $cuenta('ready'), 'abstained' => $cuenta('abstained'), 'failed' => $cuenta('failed'),
+                'total' => (clone $s)->count(), 'ready' => $cuenta('ready'),
+                // Callarse a propósito (gracias, chat en directo…) no es «no supo».
+                'abstained' => (clone $s)->where('status', 'abstained')->where('sources', 'not like', '%"silencio"%')->count(), 'failed' => $cuenta('failed'),
                 'up' => $arriba, 'down' => $abajo, 'used' => (clone $s)->whereNotNull('used_at')->count(),
                 // Acierto = útiles / valoradas. Solo tiene sentido con algunas valoraciones.
                 'accuracy' => ($arriba + $abajo) > 0 ? round($arriba / ($arriba + $abajo) * 100) : null,
@@ -195,7 +197,8 @@ class AiSuggestionService
             ],
             // Donde la IA se rinde o falla: consultas sin base suficiente y errores técnicos.
             'gaps' => DB::table('ai_suggestions as a')->leftJoin('tickets as t', 't.id', '=', 'a.ticket_id')
-                ->whereIn('a.status', ['abstained', 'failed'])->orderByDesc('a.id')->limit(10)
+                ->whereIn('a.status', ['abstained', 'failed'])->where(fn ($q) => $q->whereNull('a.sources')->orWhere('a.sources', 'not like', '%"silencio"%'))
+                ->orderByDesc('a.id')->limit(10)
                 ->get(['a.id', 'a.status', 'a.error', 't.code as ticket_code', 't.subject', 'a.created_at'])->all(),
             // Las pendientes primero: son las que un responsable tiene que validar o rechazar.
             'corrections' => DB::table('ai_suggestions as a')->leftJoin('tickets as t', 't.id', '=', 'a.ticket_id')
@@ -571,10 +574,16 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         }
         // Ticket EN CURSO: una persona del equipo ya ha contestado. No se empieza de cero (ni verificar, ni «lo derivamos»).
         $enCurso = $ticketId && ! $anonimizar && $this->contestoElEquipo($ticketId);
-        if ($ticketId && ! $anonimizar && ! $this->pedidaAMano && ($silencio = self::motivoDeSilencio((string) ($t->subject ?? ''), $conversacion, $enCurso))
-            && ($silencio[0] !== 'acuse' || ! $this->ultimoTraeAdjunto($ticketId))) {
+        $silencio = $ticketId && ! $anonimizar && ! $this->pedidaAMano ? self::motivoDeSilencio((string) ($t->subject ?? ''), $conversacion, $enCurso) : null;
+        if ($silencio && $silencio[0] === 'acuse' && $this->ultimoTraeAdjunto($ticketId)) {
+            $silencio = null;
+        }
+        if (! $silencio && $enCurso && ! $this->pedidaAMano && $this->chatEnDirecto($ticketId)) {
+            $silencio = ['directo', 'El equipo está chateando en directo con el cliente: la IA solo contesta si se la pides.'];
+        }
+        if ($silencio) {
             $this->paso('salida', null, 'Sin propuesta: ' . $silencio[1] . ' (no se gastó nada)');
-            return ['sources' => json_encode(['faqs' => [], 'examples' => [], 'docs' => [], 'traza' => $this->traza, 'silencio' => $silencio[1]]), 'status' => 'abstained', 'body' => null, 'model' => null, 'input_tokens' => 0, 'output_tokens' => 0];
+            return ['sources' => json_encode(['faqs' => [], 'examples' => [], 'docs' => [], 'traza' => $this->traza, 'silencio' => $silencio[1], 'silencio_tipo' => $silencio[0]]), 'status' => 'abstained', 'body' => null, 'model' => null, 'input_tokens' => 0, 'output_tokens' => 0];
         }
         $this->avisar('Leyendo la conversación y buscando en la memoria…');
         $pregunta = $this->ultimaDelCliente($conversacion);
@@ -687,6 +696,20 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
         return DB::table('messages')->where('ticket_id', $ticketId)->where('direction', 'out')
             ->where('is_internal_note', 0)->whereNotNull('author_user_id')
             ->when($this->hasta, fn ($q) => $q->where('id', '<', $this->hasta))->exists();
+    }
+
+    /** Minutos desde el último mensaje del equipo en los que se considera que está chateando en directo. */
+    private const MINUTOS_DIRECTO = 5;
+
+    /** ¿El cliente ha contestado a los pocos minutos de escribirle una persona del equipo? Entonces la IA no salta sola: estorba más que ayuda. */
+    private function chatEnDirecto(int $ticketId): bool
+    {
+        $m = fn () => DB::table('messages')->where('ticket_id', $ticketId)->where('is_internal_note', 0)
+            ->when($this->hasta, fn ($q) => $q->where('id', '<=', $this->hasta));
+        $cliente = $m()->where('direction', 'in')->orderByDesc('id')->first(['id', 'created_at']);
+        $equipo = $cliente ? $m()->where('direction', 'out')->whereNotNull('author_user_id')->where('id', '<', $cliente->id)->orderByDesc('id')->value('created_at') : null;
+
+        return $equipo && strtotime((string) $cliente->created_at) - strtotime((string) $equipo) <= self::MINUTOS_DIRECTO * 60;
     }
 
     /** Quita de las instrucciones las órdenes de verificar al cliente (hotel y correo): con el equipo ya contestando no tocan. */

@@ -106,6 +106,8 @@ export default function AiSuggestion({ ticketId, onClose, onInsert, auto = false
     setWaCerrada(!!r?.wa_closed)
     setEstilo(r?.suggestion?.sources?.estilo || {})
     if (auto && !regenerar && r?.suggestion?.sources?.silencio) { alCerrar.current?.(); return }   // se abrió solo y no hay nada que proponer: no estorba
+    // Chat en directo: no salta sola, pero si el agente abre el panel es que la quiere: se pide sin otro clic.
+    if (!auto && !regenerar && r?.suggestion?.sources?.silencio_tipo === 'directo') { cargar(true); return }
     if (r?.suggestion) alListo.current?.(r.suggestion)
   }
   // Longitud y tono: un botón pulsado de nuevo se quita; cada cambio redacta otra versión (solo cambia la redacción).
