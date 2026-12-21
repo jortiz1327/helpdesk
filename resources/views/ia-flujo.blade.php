@@ -330,7 +330,7 @@
         <div><dt>Validación obligatoria</dt><dd>Cada respuesta preparada se marca como Bien, Mal o No aplicaba. Se puede hacer más tarde, pero sin ello una persona no puede resolver ni cerrar el ticket. Los cierres automáticos, las alertas de cron y las fusiones no se bloquean. Con la ventana de 24 h de WhatsApp cerrada no se genera nada.</dd></div>
         <div><dt>Sugerencia ya guardada</dt><dd>Si ya hay una para el último mensaje del cliente, se enseña sin gastar. «Regenerar» fuerza una nueva.</dd></div>
         <div><dt>Tope mensual de gasto</dt><dd>50 USD al mes (mes natural; se cambia en Ajustes › Asistente IA). Al 80 % y al 100 % el panel avisa. Al llegar al tope el botón dice «Contesta tú» y no se consulta a la IA hasta el día 1. Solo cuentan las sugerencias de los agentes: las pruebas internas no cortan a nadie.</dd></div>
-        <div><dt>Solo audios de WhatsApp</dt><dd>Texto fijo: «Lo sentimos, ahora mismo no podemos escuchar este audio…». No se consulta a la IA y no cuesta nada.</dd></div>
+        <div><dt>Solo audios de WhatsApp</dt><dd>Texto fijo: «Lo sentimos, ahora mismo no podemos escuchar este audio…». No se consulta a la IA y no cuesta nada. Si después del audio llega una foto, un vídeo o un documento, ya no es «solo audios»: la IA sabe que llegó el archivo, aunque no lo ve.</dd></div>
       </dl>
     </article>
 

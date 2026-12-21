@@ -295,6 +295,29 @@ class AiValidacionTest extends TestCase
         $this->assertSame(2, $this->fake->llamadas);
     }
 
+    public function test_una_foto_o_un_video_sin_texto_no_se_toma_por_un_audio(): void
+    {
+        $S = \App\Services\Ai\AiSuggestionService::class;
+        $conv = new \ReflectionMethod($S, 'conversacion');
+        foreach ([['image', null, '[foto]'], ['image', '', '[foto]'], ['video', '', '[vídeo]'], ['document', null, '[documento]']] as [$tipo, $cuerpo, $marca]) {
+            $tk = $this->enCurso('¿Me envía una foto?', 'x');
+            $m = DB::table('messages')->where('ticket_id', $tk)->where('direction', 'in')->orderByDesc('id')->first();
+            DB::table('messages')->where('id', $m->id)->update(['type' => 'audio', 'body' => '']);   // primero un audio…
+            $this->assertTrue($S::soloAudios($conv->invoke(app($S), $tk)));
+            $foto = (array) $m;
+            unset($foto['id']);
+            DB::table('messages')->insert(['type' => $tipo, 'body' => $cuerpo] + $foto);                // …y después la foto
+            $c = $conv->invoke(app($S), $tk);
+            $this->assertSame($marca, end($c)['text']);
+            $this->assertFalse($S::soloAudios($c));
+            $antes = $this->fake->llamadas;
+            $id = $this->sugerir($tk);
+            $this->assertNotNull($id);
+            $this->assertSame($antes + 1, $this->fake->llamadas);   // se consulta a la IA: no sale el texto fijo de los audios
+            $this->assertStringNotContainsString('escuchar este audio', (string) DB::table('ai_suggestions')->where('id', $id)->value('body'));
+        }
+    }
+
     public function test_en_un_chat_en_directo_no_salta_sola_pero_se_puede_pedir(): void
     {
         $tk = $this->enCurso('Ya está hecho, compruébelo.', 'No me cambia');

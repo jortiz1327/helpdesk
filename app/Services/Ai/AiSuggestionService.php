@@ -24,6 +24,8 @@ class AiSuggestionService
 
     /** Marca que sustituye a un audio de WhatsApp en la conversación, y el texto fijo con el que se contesta si es lo único que llegó. */
     public const MARCA_AUDIO = '[audio]';
+    /** Marcas de lo que el cliente manda sin texto: la IA no lo ve, pero tiene que saber que llegó (si no, contesta al mensaje de antes). */
+    public const MARCAS_ADJUNTO = ['image' => '[foto]', 'sticker' => '[foto]', 'video' => '[vídeo]', 'document' => '[documento]'];
     public const TEXTO_AUDIO = "Lo sentimos, pero ahora mismo no podemos escuchar este audio. ¿Podría escribirnos su consulta por mensaje? Muchas gracias.\n\nAtención al cliente · AEME Group";
 
     /** Qué hacer según el estado de las antenas (decisión de Juan, 16-nov). El estado es el de AHORA, no el del día del ticket. */
@@ -1268,7 +1270,8 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
     {
         $rows = DB::table('messages')->where('ticket_id', $ticketId)->where('is_internal_note', 0)
             ->when($this->hasta, fn ($q) => $q->where('id', '<=', $this->hasta))
-            ->whereNotNull('body')->orderByDesc('id')->limit($limite)->get(['direction', 'body', 'type', 'media_mime']);
+            ->where(fn ($q) => $q->whereNotNull('body')->orWhere(fn ($w) => $w->where('direction', 'in')->whereIn('type', ['audio', ...array_keys(self::MARCAS_ADJUNTO)])))
+            ->orderByDesc('id')->limit($limite)->get(['direction', 'body', 'type', 'media_mime']);
 
         return $rows->reverse()->map(function ($m) {
             $texto = $this->plano((string) $m->body);
@@ -1280,7 +1283,8 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             $texto = Scrub::sensibles($texto);
             // Un audio de WhatsApp no trae texto: se deja una marca para saber que existió (no se transcribe, de momento).
             $esAudio = $m->direction === 'in' && ($m->type === 'audio' || str_starts_with((string) $m->media_mime, 'audio/'));
-            return ['role' => $m->direction === 'in' ? 'user' : 'assistant', 'text' => $texto === '' && $esAudio ? self::MARCA_AUDIO : $texto];
+            $marca = $m->direction !== 'in' ? '' : ($esAudio ? self::MARCA_AUDIO : (self::MARCAS_ADJUNTO[$m->type] ?? ''));
+            return ['role' => $m->direction === 'in' ? 'user' : 'assistant', 'text' => $texto === '' ? $marca : $texto];
         })->filter(fn ($m) => $m['text'] !== '')->values()->all();
     }
 
@@ -1300,7 +1304,8 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
     private function ultimaDelCliente(array $conv): string
     {
         foreach (array_reverse($conv) as $m) {
-            if ($m['role'] === 'user') {
+            // Una foto sin texto no dice nada que buscar: cuenta lo último que escribió.
+            if ($m['role'] === 'user' && ! in_array($m['text'], self::MARCAS_ADJUNTO, true)) {
                 return $m['text'];
             }
         }

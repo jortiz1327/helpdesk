@@ -3,7 +3,13 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
-## [1.7.7] — sin publicar
+## [1.7.8] — sin publicar
+
+### Arreglos
+
+- IA: una foto, un vídeo o un documento sin texto ya no se contesta con «no podemos escuchar este audio» (se saltaba y se miraba el audio anterior). Sin migraciones.
+
+## [1.7.7] — 2026-12-21
 
 ### Mejoras
 
