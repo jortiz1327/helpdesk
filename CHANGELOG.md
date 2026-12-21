@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.9] — 2026-12-21
+
+### Arreglos
+
+- Ajustes › IA: el gasto estimado salía 10 veces más alto (se usaba la tarifa de Haiku 4.5). Ahora usa la de Haiku 5.5 (0,10 / 0,50 $ por millón de tokens); el gasto ya mostrado se recalcula solo y el tope mensual no cambia. Sin migraciones.
+
 ## [1.7.8] — 2026-12-21
 
 ### Arreglos

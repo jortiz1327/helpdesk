@@ -62,12 +62,15 @@ return [
     'memoria_max_busquedas' => (int) env('AI_MEMORIA_MAX_BUSQUEDAS', 2),
 
     // Precio en USD por millón de tokens [entrada, salida], solo para ESTIMAR el gasto en Ajustes (la factura real es la del proveedor).
-    // Comprobar en la web del proveedor; se puede ajustar sin tocar código con AI_PRICE_IN / AI_PRICE_OUT.
+    // Comprobar en la web del proveedor; los modelos sin precio propio se ajustan sin tocar código con AI_PRICE_IN / AI_PRICE_OUT.
     // Chat de pruebas de Ajustes: tope mensual propio (euros) y cambio dólar→euro para estimarlo (los precios están en dólares).
     'lab_budget_month_eur' => (float) env('AI_LAB_BUDGET_EUR', 20),
     'usd_eur' => (float) env('AI_USD_EUR', 0.92),
 
     'prices' => [
+        // Tarifa oficial comprobada el 21-dic-2026 (prompts de hasta 100.000 tokens; por encima es 5 veces mayor, y los nuestros rondan 20.000).
+        'claude-haiku-5-5' => [0.10, 0.50],
+        // Cualquier otro modelo.
         'default' => [(float) env('AI_PRICE_IN', 1.0), (float) env('AI_PRICE_OUT', 5.0)],
     ],
 

@@ -318,6 +318,13 @@ class AiValidacionTest extends TestCase
         }
     }
 
+    public function test_el_gasto_usa_la_tarifa_de_haiku_5_5(): void
+    {
+        $tk = $this->enCurso('¿Me envía una foto?', 'x');
+        DB::table('ai_suggestions')->insert(['ticket_id' => $tk, 'status' => 'ready', 'model' => 'claude-haiku-5-5', 'input_tokens' => 10_000_000, 'output_tokens' => 1_000_000, 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertEqualsWithDelta(1.50, app(\App\Services\Ai\AiSuggestionService::class)->presupuesto()['spent'], 0.001);
+    }
+
     public function test_en_un_chat_en_directo_no_salta_sola_pero_se_puede_pedir(): void
     {
         $tk = $this->enCurso('Ya está hecho, compruébelo.', 'No me cambia');
