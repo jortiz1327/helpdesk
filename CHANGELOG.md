@@ -3,7 +3,7 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
-## [1.7.8] — sin publicar
+## [1.7.8] — 2026-12-21
 
 ### Arreglos
 
