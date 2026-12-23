@@ -27,6 +27,7 @@ const FILTROS = [
   { k: 'rev', t: 'Revisión', ops: [
     ['pend', 'No revisados', (c) => !c.revisado, ''],
     ['rev', 'Revisados', (c) => !!c.revisado, ''],
+    ['dud', '🚩 Dudosos', (c) => !!c.dudoso, 'Los que marcaste con 🚩 (o que Claude dejó para que los mires)'],
   ] },
 ]
 const estadoFiltro = { rev: 'pend' }
