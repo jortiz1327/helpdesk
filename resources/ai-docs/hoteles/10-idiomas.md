@@ -25,6 +25,8 @@ Define en qué idiomas se escriben los platos y qué idiomas (y en qué orden) s
 6. **Configurar fondo oscuro** permite activar o desactivar el fondo oscuro de una plantilla (hay que confirmar; afecta de inmediato a todas las etiquetas de ese tamaño).
 7. **Regenerar plantillas** vuelve a crear las plantillas del buffet ("Plantillas regeneradas con éxito").
 
+Lo que se muestra DENTRO de la plantilla (por ejemplo, ocultar el precio por kilo) no lo cambia el cliente: lo hace un agente de nuestro equipo modificando la plantilla de etiqueta.
+
 ## Problemas frecuentes y cómo resolverlos
 - **No puedo ordenar ni activar idiomas** → faltan los permisos de ordenar/activar ([Roles y permisos](04-roles-permisos.md)).
 - **"Todos los campos son obligatorios!!"** al guardar idiomas de etiqueta → debes elegir un idioma en cada hueco de la plantilla.
