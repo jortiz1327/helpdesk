@@ -3,6 +3,19 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.12] — 2026-12-23
+
+### Mejoras
+
+- IA, búsqueda: las guías van primero en lo que lee la IA (antes iban al final y casi nunca le llegaban); el asunto-enlace de WhatsApp no cuenta; «descargar la app / icono en el móvil», los códigos de posición (FR01-01, PLC-02) y «led / luz verde» llevan a su guía; reconoce el hotel escrito en minúsculas tras «te hablo de / soy de». Búsqueda de guías: 39 → 41 de 47.
+- IA, lo que explica el propio hotel: cambiar una etiqueta rota o la de una posición («Modificar etiqueta», escribiendo el código de 9 dígitos), poner dos platos en una etiqueta («template not matched» → plantilla que sube el equipo), borrar isletas en Reestructurar, acceso directo en el móvil, horarios que no deja cambiar aunque venga con foto, qué significa cada luz de la antena, y en farmacias que iluminar etiquetas con LED ya no existe.
+- IA: con las antenas en línea y carteles que no cambian da ya forzar menú y reinicio sin preguntar cuáles; en WhatsApp varias líneas cortas seguidas son fotos distintas (una etiqueta cada una).
+- IA, lo que pasa al equipo: ocultar el precio por kilo (plantilla) y alérgenos o iconos nuevos (aunque explique lo demás; sugiere pedir el diseño a marketing de la cadena). Un fallo de contenido vago se pregunta antes de derivar.
+
+### Arreglos
+
+- IA: al buscar dos veces en la memoria, la última llamada fallaba (400 «Invalid signature in thinking block») y no había borrador. Se mandan sin los bloques de razonamiento.
+
 ## [1.7.11] — 2026-12-21
 
 ### Arreglos

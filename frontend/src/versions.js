@@ -2,8 +2,22 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.7.11";
+export const APP_VERSION = "1.7.12";
 export const VERSIONS = [
+    {
+        version: "1.7.12",
+        date: "23 dic 2026",
+        resumen: "La IA encuentra mejor las guías y explica más cosas que puede hacer el propio hotel.",
+        mejoras: [
+            "La IA lee primero las guías, así que acierta más en lo que contesta.",
+            "Explica cómo cambiar una etiqueta de posición, poner dos platos en una etiqueta, borrar isletas o crear el acceso directo en el móvil.",
+            "Explica qué significa cada luz de la antena y, con las antenas en línea, da ya los pasos para forzar el menú.",
+            "Pasa al equipo los alérgenos o iconos nuevos y ocultar el precio por kilo.",
+        ],
+        arreglos: [
+            "A veces la IA no preparaba borrador después de buscar dos veces en su memoria. Ya no pasa.",
+        ],
+    },
     {
         version: "1.7.11",
         date: "21 dic 2026",
