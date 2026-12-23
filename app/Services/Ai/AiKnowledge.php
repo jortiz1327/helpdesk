@@ -389,7 +389,8 @@ class AiKnowledge
         // guía correcta salía en 2 de cada 3 casos; los textos largos con «cambiar etiquetas» arrastraban a las guías del restaurante).
         $reglas = [
             'conectiv' => '/\b(antenas?|repetidor(es)?|desconectad[ao]s?|offline|wifi|internet|sin (se[ñn]al|conexi[oó]n)|no (hay|tenemos|tiene|tienen) (se[ñn]al|conexi[oó]n))\b/iu',
-            'posicion' => '/\bposici[oó]n(es)?\b|\b(activ(ar|aci[oó]n)|vincul(ar|aci[oó]n)|asign(ar|aci[oó]n)|extras?)\b.{0,60}\betiquetas?\b/iu',
+            // Códigos de posición como PLC-02 o FR01-01 (el cliente los da sin decir «posición»).
+            'posicion' => '/\bposici[oó]n(es)?\b|(?-i:\b[A-Z]{2,4}\d{0,2}-\d{2}\b)|\b(activ(ar|aci[oó]n)|vincul(ar|aci[oó]n)|asign(ar|aci[oó]n)|extras?)\b.{0,60}\betiquetas?\b/iu',
             'rued' => '/\b(forz(ar|amos|ado|ando)\b.{0,15}\bmen[uú]|rueda|cambios? de (men[uú]|buffet)|buffet reducido|men[uú]s? (de|del) d[ií]a)\b/iu',
             'isleta' => '/\b(isl(a|as|eta|etas))\b/iu',
             // «no puedo descargar la aplicación», «tenerla como icono», «instalar la app»: la guía del móvil (título «…desde el móvil»).
