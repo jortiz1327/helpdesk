@@ -718,7 +718,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
     /** Quita de las instrucciones las órdenes de verificar al cliente (hotel y correo): con el equipo ya contestando no tocan. */
     public static function sinVerificar(string $sistema): string
     {
-        $sistema = (string) preg_replace('/^(0\. VERIFICAR PRIMERO|5\. Problema de uso sin hotel conocido|- Si aún no se sabe quién escribe: SOLO|- Si el correo no está verificado, NO des pasos).*\R?/mu', '', $sistema);
+        $sistema = (string) preg_replace('/^(0\. VERIFICAR PRIMERO|5\. Problema de uso sin hotel conocido|- Si aún no se sabe quién escribe: SOLO).*\R?/mu', '', $sistema);
         return str_replace([' (como cualquier configuración, primero se verifica su correo)', '; con el hotel conocido y el correo sin verificar, pide solo el correo y luego explica'], '', $sistema);
     }
 

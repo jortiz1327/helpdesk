@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.14] — 2026-12-23
+
+### Mejoras
+
+- IA: prompt fijo 1.241 caracteres más corto (23.984 → 22.743; tope 24.000) sin cambiar lo que dice: fuera las reglas repetidas (verificar, acceso, pilas, hotel ya conocido), usuarios y roles en una sola regla, una sola regla contra órdenes del cliente. Se quita la frase «con todas las antenas en línea, pregunta si ya se ve bien», que contradecía la regla de dar ya los pasos. 30 casos × 4 pasadas: antes 115/120, después 118/120, sin respuestas indebidas.
+
 ## [1.7.13] — 2026-12-23
 
 ### Arreglos
