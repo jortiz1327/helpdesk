@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.15] — 2026-12-23
+
+### Mejoras
+
+- IA: las etiquetas de hasta 4,2 pulgadas usan pila CR2450 y las de 5,8 o más un pack de baterías con conector (no sirven las CR2450 sueltas). En la guía de pilas y una frase en el prompt. Sale de una respuesta que Robert completó a mano (TK-2612-0152).
+
 ## [1.7.14] — 2026-12-23
 
 ### Mejoras

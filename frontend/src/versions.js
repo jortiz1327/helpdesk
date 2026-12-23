@@ -2,8 +2,17 @@
 // Mantener en paralelo con CHANGELOG.md al cerrar cada versión. Formato de cada una:
 //   { version: "1.6.4", date: "24 nov 2026", resumen: "…", mejoras: ["…"], arreglos: ["…"] }
 // Las series (1.6, 1.5…) y las subversiones (1.6.4, 1.6.3…) las agrupa solas la ventana de Novedades.
-export const APP_VERSION = "1.7.14";
+export const APP_VERSION = "1.7.15";
 export const VERSIONS = [
+    {
+        version: "1.7.15",
+        date: "23 dic 2026",
+        resumen: "La IA sabe qué pila o batería lleva cada tamaño de etiqueta.",
+        mejoras: [
+            "La IA explica que las etiquetas grandes (5,8 pulgadas o más) llevan un pack de baterías con conector, no pilas sueltas.",
+        ],
+        arreglos: [],
+    },
     {
         version: "1.7.14",
         date: "23 dic 2026",
