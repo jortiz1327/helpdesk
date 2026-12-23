@@ -87,6 +87,7 @@ El botón **Plano** abre el dibujo del buffet ([22-plano-planner](22-plano-plann
 - **¿Qué es una posición?** Cada hueco con etiqueta donde se coloca un plato.
 - **¿Por qué una etiqueta tiene varias posiciones?** Porque la etiqueta grande muestra varios platos; cada uno es una posición.
 - **¿Cómo cambio cuántos platos muestra una etiqueta?** Editar la posición > "Cambiar el número de platos".
+- **«¿Podéis dividir la etiqueta para poner dos platos?»** Lo hace el propio usuario, sin un agente: al crear la posición se elige 1 o 2 platos (tarjetas "N Platos"), y en una que ya existe, lápiz de la fila > "Cambiar el número de platos". Depende del tamaño de la etiqueta (la de 2,6" solo admite 1). Solo si sale "Opción no disponible. Para activarla, contacta con soporte" lo hace el equipo.
 - **¿Puedo deshacer un cambio?** Sí, con **Revertir cambios**, empezando por el más reciente (últimos 25).
 - **¿Cómo muevo etiquetas de una isleta a otra?** Con **Reestructurar** o en el **Plano**.
 - **Mi etiqueta se ve del revés.** Usa **Invertir etiqueta**.
