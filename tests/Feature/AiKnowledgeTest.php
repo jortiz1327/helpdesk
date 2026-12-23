@@ -234,6 +234,22 @@ class AiKnowledgeTest extends TestCase
         $tipos = array_map(fn ($d) => $d->source_type, $k->consultar('cambiar idioma etiqueta'));
         $this->assertContains('manual', $tipos);
         $this->assertContains('ticket', $tipos);
+        $this->assertSame('manual', $tipos[0]);   // la IA solo lee los primeros: la guía va delante
+    }
+
+    public function test_consultar_pone_las_guias_delante_aunque_haya_muchos_casos_y_correcciones(): void
+    {
+        $k = new AiKnowledge();
+        for ($i = 1; $i <= 6; $i++) {
+            DB::table('ai_documents')->insert(['source_type' => 'ticket', 'source_id' => "t$i", 'title' => "Acceso directo en el móvil $i", 'content' => 'Pregunta del cliente: quiero el acceso directo de la aplicación en el móvil, en la pantalla de inicio.']);
+            DB::table('ai_documents')->insert(['source_type' => 'correccion', 'source_id' => "c$i", 'title' => "Corrección móvil $i", 'content' => 'Acceso directo en el móvil y pantalla de inicio: corrección.']);
+        }
+        DB::table('ai_documents')->insert(['source_type' => 'manual', 'source_id' => 'movil#1', 'title' => 'Acceder a la aplicación desde el móvil',
+            'content' => 'Crear un acceso directo en la pantalla de inicio del móvil desde el navegador.']);
+        $docs = $k->consultar('acceso directo móvil pantalla de inicio');
+        $this->assertSame('manual', $docs[0]->source_type);
+        $this->assertLessThanOrEqual(8, count($docs));
+        $this->assertCount(2, array_filter($docs, fn ($d) => $d->source_type === 'ticket'));
     }
 
     public function test_el_prompt_lleva_el_caso_parecido_y_lo_cita_en_las_fuentes(): void

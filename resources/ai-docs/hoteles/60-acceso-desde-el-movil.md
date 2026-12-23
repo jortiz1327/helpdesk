@@ -19,5 +19,6 @@
 
 ## Problemas frecuentes
 - «No encuentro la app en la tienda»: no existe en las tiendas, es web; se entra por el navegador.
+- «No puedo descargar la aplicación», «quiero tenerla como icono en el móvil», «¿cómo instalo la app?»: no hace falta descargar nada. Se le dan los pasos del acceso directo en la pantalla de inicio de arriba (iPhone con Safari: Compartir > Añadir a pantalla de inicio; Android con Chrome: menú de tres puntos > Añadir a pantalla de inicio). Son los pasos del MÓVIL, no los del ordenador (Más herramientas > Crear acceso directo es de Chrome en el ordenador).
 - «Me pide usuario y contraseña y no los tengo»: si el usuario no está creado, lo crea un administrador de su hotel desde Usuarios > Crear nuevo usuario (se le explica cómo). Nunca se facilitan usuarios ni contraseñas.
 - Si no recuerda la dirección de acceso, es la misma que usa en el ordenador; si no la tiene a mano, la facilita una persona del equipo (esto sí se deriva).

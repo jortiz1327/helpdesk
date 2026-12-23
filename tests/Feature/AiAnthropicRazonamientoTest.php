@@ -56,4 +56,27 @@ class AiAnthropicRazonamientoTest extends TestCase
         $this->assertSame('tool_result', $ultimo['content'][0]['type']);
         $this->assertSame('MANUAL Idiomas', $ultimo['content'][0]['content']);
     }
+
+    public function test_en_la_ultima_ronda_sin_herramienta_no_reenvia_el_razonamiento_anterior(): void
+    {
+        config(['ai.providers.anthropic.api_key' => 'K-prueba', 'ai.providers.anthropic.base_url' => 'https://api.anthropic.example', 'ai.anthropic_thinking' => 'default', 'ai.max_tokens' => 4000]);
+        $busca = fn ($id) => ['model' => 'm', 'stop_reason' => 'tool_use', 'usage' => ['input_tokens' => 1, 'output_tokens' => 1],
+            'content' => [['type' => 'thinking', 'thinking' => 'pienso', 'signature' => 'firma'], ['type' => 'tool_use', 'id' => $id, 'name' => 'buscar_memoria', 'input' => ['consulta' => 'movil']]]];
+        Http::fake(['api.anthropic.example/*' => Http::sequence()->push($busca('a'))->push($busca('b'))
+            ->push(['model' => 'm', 'stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => 'Listo']], 'usage' => ['input_tokens' => 1, 'output_tokens' => 1]])]);
+        $r = (new AnthropicProvider())->completeConHerramientas('sistema', [['role' => 'user', 'content' => 'x']],
+            [['name' => 'buscar_memoria', 'description' => 'd', 'input_schema' => ['type' => 'object', 'properties' => []]]], fn () => 'GUIA', 2);
+        $this->assertSame('Listo', $r['text']);
+        $cuerpos = [];
+        Http::assertSent(function ($req) use (&$cuerpos) { $cuerpos[] = $req->data(); return true; });
+        $this->assertCount(3, $cuerpos);
+        $this->assertSame('thinking', $cuerpos[1]['messages'][1]['content'][0]['type']);   // con la herramienta, el razonamiento se conserva
+        $this->assertArrayNotHasKey('tools', $cuerpos[2]);
+        foreach ($cuerpos[2]['messages'] as $m) {
+            foreach (is_array($m['content']) ? $m['content'] : [] as $b) {
+                $this->assertNotContains($b['type'] ?? '', ['thinking', 'redacted_thinking']);
+            }
+        }
+        $this->assertSame('tool_use', $cuerpos[2]['messages'][1]['content'][0]['type']);   // la búsqueda y su resultado siguen
+    }
 }

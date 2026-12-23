@@ -796,7 +796,7 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
             return 'No hay nada parecido en la memoria.';
         }
         $out = [];
-        foreach (array_slice($docs, 0, 5) as $d) {
+        foreach (array_slice($docs, 0, 8) as $d) {
             $extraDocs[] = (int) $d->id;
             $txt = (string) $d->content;
             $out[] = '[' . $d->source_type . '] ' . $d->title . "

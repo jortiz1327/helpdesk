@@ -365,6 +365,8 @@ class AiKnowledge
                 }
             }
         };
+        $asunto = preg_replace('#\bhttps?://\S+#iu', ' ', $asunto);   // en WhatsApp el asunto puede ser un enlace: «http», «whats» no son el tema
+        $texto = preg_replace('#\bhttps?://\S+#iu', ' ', $texto);
         $anadir($asunto, true);
         $anadir(mb_substr($texto, 0, 500), false);
         foreach ($this->raicesPorSinonimo($asunto . ' ' . mb_substr($texto, 0, 500)) as $r) {
@@ -390,6 +392,8 @@ class AiKnowledge
             'posicion' => '/\bposici[oó]n(es)?\b|\b(activ(ar|aci[oó]n)|vincul(ar|aci[oó]n)|asign(ar|aci[oó]n)|extras?)\b.{0,60}\betiquetas?\b/iu',
             'rued' => '/\b(forz(ar|amos|ado|ando)\b.{0,15}\bmen[uú]|rueda|cambios? de (men[uú]|buffet)|buffet reducido|men[uú]s? (de|del) d[ií]a)\b/iu',
             'isleta' => '/\b(isl(a|as|eta|etas))\b/iu',
+            // «no puedo descargar la aplicación», «tenerla como icono», «instalar la app»: la guía del móvil (título «…desde el móvil»).
+            'movil' => '/\b(en|desde|del|al|mi|el|su) (m[oó]vil|celular|iphone|android)\b|\b(descarg\w*|instal\w*)\b.{0,30}\b(app|aplicaci[oó]n)\b|\bcomo (un )?icono\b|\bacceso directo\b/iu',
         ];
         foreach ($reglas as $raiz => $patron) {
             if (preg_match($patron, $texto)) {
@@ -460,7 +464,11 @@ class AiKnowledge
     /** Búsqueda manual del agente: lo mismo que la sugerencia pero con más resultados por tipo y sin excluir ningún ticket. */
     public function consultar(string $texto): array
     {
-        return $this->buscarSinMedir($texto, null, 5, 6, 3, $texto, 3);   // la mide quien lo llama (ApiMonitor 'la IA busca')
+        // La mide quien lo llama (ApiMonitor 'la IA busca'). La IA solo lee unos pocos resultados, así que van primero las GUÍAS
+        // (antes iban al final y nunca le llegaban), luego las correcciones, una plantilla y los casos parecidos.
+        $docs = $this->buscarSinMedir($texto, null, 5, 6, 3, $texto, 3);
+        $de = fn (string $tipo, int $n) => array_slice(array_values(array_filter($docs, fn ($d) => $d->source_type === $tipo)), 0, $n);
+        return array_merge($de('manual', 3), $de('correccion', 2), $de('plantilla', 1), $de('ticket', 2));
     }
 
     /**

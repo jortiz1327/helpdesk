@@ -64,6 +64,12 @@ class AnthropicProvider implements AiProviderConHerramientas
             }
             if ($ronda < $maxRondas) {
                 $cuerpo['tools'] = $herramientas;
+            } else {
+                // Última ronda, ya sin la herramienta: el razonamiento de las rondas anteriores va ligado a una petición que sí la
+                // llevaba y Anthropic lo rechaza (400 «Invalid signature in thinking block»). Se quita; la búsqueda y su resultado se quedan.
+                $cuerpo['messages'] = array_map(fn ($m) => is_array($m['content'] ?? null) && ($m['role'] ?? '') === 'assistant'
+                    ? ['role' => 'assistant', 'content' => array_values(array_filter($m['content'], fn ($b) => ! in_array($b['type'] ?? '', ['thinking', 'redacted_thinking'], true)))]
+                    : $m, $messages);
             }
             $r = $this->enviar($cuerpo, isset($cuerpo['tools']) ? 'mensaje (con herramienta)' : 'mensaje');
             $entrada += (int) $r->json('usage.input_tokens');
