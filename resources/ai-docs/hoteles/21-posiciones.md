@@ -49,7 +49,7 @@ Papelera roja de la fila. El aviso indica que la posición dejará de mostrarse 
 Pantalla visual para reorganizar etiquetas entre isletas (`edit-positions`).
 1. Pulsa **Reestructurar**.
 2. Arrastra etiquetas a una isleta, o al panel de etiquetas disponibles para liberarlas. Los cambios pendientes salen resaltados.
-3. Puedes crear posiciones, isletas o etiquetas desde la misma pantalla, y también eliminar isletas (es la forma en que el hotel borra una isleta: desde la pantalla de Isletas solo puede el superadministrador).
+3. Puedes crear posiciones, isletas o etiquetas desde la misma pantalla, y también eliminar isletas (es la forma en que el hotel borra una isleta: desde la pantalla de Isletas solo puede el superadministrador). Al eliminar una isleta se eliminan también sus posiciones, y al borrarse las posiciones sus platos desaparecen del menú y del resto de la aplicación. Avísalo antes de que la borren.
 4. Pulsa **Aplicar cambios** (o **Descartar**). Una barra de progreso muestra las fases hasta "Terminado".
 5. Los platos de la rueda acompañan a su posición. Si sales con cambios pendientes, aparece "Hay cambios pendientes sin aplicar" y la opción **Salir sin aplicar**. **Regresar** vuelve a Posiciones.
 
