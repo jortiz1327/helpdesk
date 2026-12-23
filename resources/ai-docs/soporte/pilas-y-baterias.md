@@ -6,6 +6,7 @@ Manual de la IA sobre pilas: qué pila usan las etiquetas, qué marcas valen, cu
 
 - Referencia interna: `AM-BZ2450`. Equivalente en el mercado: `CR2450` (pila de botón de litio).
 - Modelos de etiqueta individuales: `ZKC42V`. Etiquetas de 4 y 7,5 pulgadas: `ZKC75V-NL`.
+- **Según el tamaño:** las etiquetas de hasta 4,2 pulgadas usan pilas de botón `CR2450`. Las de 5,8 pulgadas o más (las grandes) NO llevan pilas sueltas: llevan un pack de baterías (4 con un conector). A esas no les sirven las `CR2450` que se compran sueltas (por ejemplo en Amazon): el pack se pide a postventa como cualquier material. Si el cliente habla de baterías con pletina o con conector, o de etiquetas grandes, díselo.
 - Antes de recomendar una referencia hay que saber el modelo de la etiqueta; si no se sabe, pedir una foto del frontal con el código de barras.
 
 ## Marcas: cuáles sirven y cuáles no
