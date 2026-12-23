@@ -6,7 +6,7 @@ Las isletas son las zonas o estaciones del buffet (calientes, fríos, postres, s
 ## Quién lo usa y dónde está
 - Menú lateral: **Isletas**. Requiere el permiso `view-islets`.
 - Crear una isleta: `create-islets`. Editarla y activarla/desactivarla: `edit-islets`.
-- Eliminar una isleta desde esta pantalla y el botón **Eliminar todas las isletas**: solo el superadministrador.
+- Eliminar una isleta desde esta pantalla y el botón **Eliminar todas las isletas**: solo el superadministrador. El hotel sí puede eliminar isletas desde **Posiciones > Reestructurar** (permiso `edit-positions`): es la vía que se le indica al cliente.
 - Si no hay buffet seleccionado, la pantalla avisa de que hay que elegir uno.
 - Por defecto, los roles Chef, Cocina y Técnico IT pueden ver, crear y editar isletas; Metre solo verlas. Los roles pueden cambiarse en [04-roles-permisos](04-roles-permisos.md).
 - Si el buffet tiene activada la función **Wellness**, aparece la opción de crear una isleta de tipo wellness (ver [43-wellness](43-wellness.md)).
