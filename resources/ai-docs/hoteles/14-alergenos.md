@@ -51,7 +51,7 @@ Opciones "Color del aro" y "Fondo de las fichas": solo afectan a la web, no a la
 - **¿Cómo oculto un alérgeno que no uso?** Apaga su interruptor en **Alérgenos**.
 - **¿Qué diferencia hay entre alérgeno y distintivo?** El alérgeno avisa de un riesgo; el distintivo marca una característica (p. ej. vegano). Se gestionan en listas separadas.
 - **¿Cómo cambio el dibujo de los iconos de las etiquetas?** Con **Usar estos iconos** en la página de fuentes.
-- **¿Puedo añadir un alérgeno, un distintivo o un icono nuevo (p. ej. «sin gluten» si no sale en la lista)?** No: lo hace nuestro equipo. El cliente solo activa o desactiva los que ya tiene en las listas. Si pide las dos cosas, se le explica cómo desactivar y lo nuevo se pasa al equipo.
+- **¿Puedo añadir un alérgeno, un distintivo o un icono nuevo (p. ej. «sin gluten» si no sale en la lista)?** No: lo hace nuestro equipo. El cliente solo activa o desactiva los que ya tiene en las listas. Si pide las dos cosas, se le explica cómo desactivar y lo nuevo se pasa al equipo. Se pueden añadir tantos como quieran, pero para que el icono nuevo case con el resto de diseños lo mejor es que lo pidan al departamento de marketing de su cadena y nos lo envíen: se le puede sugerir al pasarlo al equipo.
 - **¿El color del aro cambia las etiquetas?** No, solo la web.
 - **¿Se muestran las trazas?** Solo si el buffet tiene la función de trazas.
 

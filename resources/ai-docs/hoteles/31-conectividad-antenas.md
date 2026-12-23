@@ -48,6 +48,11 @@ Permite ver las antenas (AP, puntos de acceso) que dan servicio a las etiquetas 
 - **No puedo guardar el nombre de la antena** → A confirmar (posible fallo conocido).
 
 ## Preguntas típicas de clientes
+- **¿En qué estado tiene que estar la luz (LED) de la antena? ¿Qué significa cada luz?** Se le explica así:
+  - Luz apagada: la antena no recibe electricidad (revisar enchufe o alimentación).
+  - Luz verde fija: la antena no tiene conexión a internet (revisar cable de red y red del hotel).
+  - Luz verde parpadeando rápido: funciona correctamente y recibe internet.
+  Es información general: se puede contestar sin verificar antes y no se deriva. Si con la luz verde parpadeando la antena sigue Sin conexión, o la luz está fija con el cable y la red ya revisados, entonces sí pasa al equipo.
 - **¿Qué necesita mi red para las antenas?** DNS, DHCP y salida por TCP al puerto 1883 hacia el cloud; está en **Asegurar conectividad**.
 - **¿Cómo sé desde cuándo está caída?** Columna "Sin conexión desde" y el historial en Detalles.
 - **¿Cuántas etiquetas tiene cada antena?** Columna "Número de etiquetas".

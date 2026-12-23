@@ -389,6 +389,9 @@ class AiKnowledge
         // guía correcta salía en 2 de cada 3 casos; los textos largos con «cambiar etiquetas» arrastraban a las guías del restaurante).
         $reglas = [
             'conectiv' => '/\b(antenas?|repetidor(es)?|desconectad[ao]s?|offline|wifi|internet|sin (se[ñn]al|conexi[oó]n)|no (hay|tenemos|tiene|tienen) (se[ñn]al|conexi[oó]n))\b/iu',
+            // «¿en qué estado tiene que estar el led?»: la luz de la antena, cuyo significado está en las preguntas de la guía de
+            // antenas (el LED rojo es de etiquetas: Garantías). «verde» y «parpade» llevan al trozo que lo explica.
+            'anten' => '/\b(led(?! rojo)|luz verde|verde (fij[ao]|parpade\w*))\b/iu',
             // Códigos de posición como PLC-02 o FR01-01 (el cliente los da sin decir «posición»).
             'posicion' => '/\bposici[oó]n(es)?\b|(?-i:\b[A-Z]{2,4}\d{0,2}-\d{2}\b)|\b(activ(ar|aci[oó]n)|vincul(ar|aci[oó]n)|asign(ar|aci[oó]n)|extras?)\b.{0,60}\betiquetas?\b/iu',
             'rued' => '/\b(forz(ar|amos|ado|ando)\b.{0,15}\bmen[uú]|rueda|cambios? de (men[uú]|buffet)|buffet reducido|men[uú]s? (de|del) d[ií]a)\b/iu',
@@ -398,7 +401,7 @@ class AiKnowledge
         ];
         foreach ($reglas as $raiz => $patron) {
             if (preg_match($patron, $texto)) {
-                $raices[] = $raiz;
+                array_push($raices, ...($raiz === 'anten' ? ['anten', 'verde', 'parpade'] : [$raiz]));
             }
         }
         return array_values(array_unique($raices));
