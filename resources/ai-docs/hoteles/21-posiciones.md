@@ -29,7 +29,7 @@ La tabla tiene: **Nombre**, **Isleta** (con un icono rojo "Isleta inactiva" si l
 2. Si la etiqueta comparte varias posiciones, un aviso ámbar lista las que cambiarán a la vez.
 3. **Cambiar el número de platos**: pulsa "Cambiar el número de platos" e indica cuántos platos mostrará. Si reduces, elige qué posiciones se conservan; las demás se eliminan junto a sus platos de la rueda (se puede deshacer en **Revertir cambios**). Elige **Guardar: mantener su sitio** o **Guardar: añadir al final** según cómo quieras numerar.
 4. **Modificar etiqueta**: pulsa "Modificar etiqueta", escribe la **Nueva etiqueta** (MAC) y, si la anterior está rota, marca "Eliminar etiqueta actual al asignar una nueva". Pulsa **Guardar**.
-   Al EDITAR una posición no hay una lista para elegir la etiqueta: se cambia SIEMPRE con «Modificar etiqueta» escribiendo el código (MAC) de la nueva. La lista de etiquetas libres solo sale al CREAR una posición.
+   Al EDITAR una posición no hay una lista para elegir la etiqueta: se cambia SIEMPRE con «Modificar etiqueta» escribiendo el código (MAC) de la nueva. Ese código es el número de 9 dígitos de la etiqueta (por ejemplo 806334335), no el nombre de una posición como CL-01 o FR01-01. La lista de etiquetas libres solo sale al CREAR una posición.
 5. Mover una posición a otra isleta no se ofrece en esta pantalla; se hace desde **Reestructurar** o desde el **Plano** (A confirmar si existe otra vía).
 
 ### Activar o desactivar una posición

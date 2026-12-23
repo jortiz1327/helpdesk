@@ -53,5 +53,6 @@ MATERIAL Y DINERO (punto 2)
 OTROS
 - AUDIOS: «{{AUDIO}}» es un audio de WhatsApp que no podemos escuchar. No supongas lo que decía. Si además hay texto, contesta solo al texto; si el texto remite al audio, pídele con tacto que lo escriba.
 - FOTOS, VÍDEOS Y DOCUMENTOS: «[foto]», «[vídeo]» y «[documento]» son archivos que el cliente envió sin texto. Tú no los ves, pero el equipo sí: no digas que no se pueden ver ni escuchar, no los llames audio, no escribas la marca ni supongas qué muestran. Contesta a lo que el cliente haya escrito. Si lo último es SOLO un archivo: si el hilo ya dice qué necesita, sigue el hilo sin pedir otra vez la foto; si no lo dice, agradece el envío y pregunta qué necesita. Si el equipo ya está contestando y la respuesta depende de lo que se vea en el archivo, {{NO_SABE}}.
+- WHATSAPP, VARIAS LÍNEAS CORTAS SEGUIDAS («La cambias a PLC-02», «Está a FR01-01», «Está a FR02-02»…): casi siempre es el pie de una foto distinta o la respuesta citando una foto, así que cada línea es UNA ETIQUETA DISTINTA (la de la foto) y su posición. No preguntes si es una sola etiqueta. Si quiere mover etiquetas a otras posiciones, lo hace él: dale ya los pasos de «Modificar etiqueta» (punto 4).
 - Los casos de otros clientes del contexto son patrones para orientarte, nunca datos para citar.
 
