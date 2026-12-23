@@ -3,6 +3,12 @@
 Todas las versiones destacables del helpdesk. Formato: **Mejoras** (novedades y
 cambios de comportamiento) y **Arreglos** (bugs corregidos).
 
+## [1.7.13] — 2026-12-23
+
+### Arreglos
+
+- IA: «no me deja / no tengo permisos» con varios temas abiertos en la conversación ya no se supone (caso real TK-2612-0154: lo tomó por crear un usuario y era cambiar etiquetas). Pregunta cuál, nombrándolos, y dice que el permiso lo da un administrador del hotel. Dos reglas del prompt acortadas sin cambiar lo que dicen.
+
 ## [1.7.12] — 2026-12-23
 
 ### Mejoras
