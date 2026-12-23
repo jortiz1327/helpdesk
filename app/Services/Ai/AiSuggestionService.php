@@ -1968,6 +1968,24 @@ Reglas: usa solo lo que dicen los mensajes, no inventes nada ni des pasos nuevos
                 }
             }
         }
+        // En minúsculas, como se escribe por WhatsApp («te hablo de vitalclass lanzarote es que…»): lo que sigue a «te hablo / te escribo / soy / somos
+        // de…», hasta la primera palabra corriente. Es solo una pista: la búsqueda decide si es un hotel (y si no lo es, no cuenta).
+        if (preg_match_all('/(?<![\wáéíóúñ])(?:(?:te|le|os|les)[ \t]+(?:hablo|escribo|escribimos|hablamos)|soy|somos|escribo|hablo)[ \t]+(?:de|del|desde)[ \t]+(?:el[ \t]+|la[ \t]+)?(?:hotel[ \t]+)?((?:[a-záéíóúñ][\wáéíóúñ\'\-]*[ \t]*){1,4})/iu', $texto, $m)) {
+            $corrientes = array_flip(explode(' ', 'es que y porque para pero no tengo tenemos me nos te le se ya hay sobre con por un una el la lo los las mi su aqui aquí ahora hoy recepcion recepción cocina parte equipo'));
+            foreach ($m[1] as $frase) {
+                $pal = [];
+                foreach (preg_split('/[ \t]+/', trim($frase)) as $w) {
+                    if (isset($corrientes[mb_strtolower($w)]) || isset($paradas[mb_strtolower($w)])) {
+                        break;
+                    }
+                    $pal[] = $w;
+                }
+                $n = implode(' ', $pal);
+                if ($pal && mb_strlen($n) >= 5) {
+                    $out[$n] = true;
+                }
+            }
+        }
         return array_slice(array_keys($out), 0, 4);
     }
 
